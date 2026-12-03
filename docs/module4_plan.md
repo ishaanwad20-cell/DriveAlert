@@ -72,13 +72,36 @@ Target output table: `data/features/drozy_windows_60s_10s.csv` (gitignored).
 
 ---
 
-## 6. Planned Module 4 Code Structure (`src/data/`)
+## 6. Implemented Module 4 Code Structure (`src/data/`)
 
 ```text
 src/data/
-├── __init__.py
-├── drozy_index.py       # Discover valid trials, parse KSS.txt, pvt-rt/*.csv, timestamps/*.txt
-├── sync.py              # Map frame indices to elapsed_sec and verify EDF Cam-Sync / start alignment
-├── feature_extractor.py # Batch-extract synchronized 60s/10s vision + ECG/HRV feature rows
-└── splits.py            # Deterministic subject-wise LOSO and Grouped K-Fold split definitions
+├── __init__.py          # Package exports
+├── __main__.py          # CLI entry point (`python -m src.data`)
+├── drozy_index.py       # Trial discovery, KSS.txt parsing, missing file/auto-landmark tracking
+├── sync.py              # EDF, video (30/15 fps), timestamps/*.txt, and pvt-rt/*.csv synchronization
+├── feature_extractor.py # Synchronized 60s/10s multimodal extraction + quality flags + logs
+└── splits.py            # Subject-wise LOSO (14-fold) and GroupedKFold + verify_split_integrity
 ```
+
+Configuration file: [configs/data.yaml](file:///Users/ishaananandwad/Desktop/DRIVEALERT/configs/data.yaml)  
+Tests: [tests/test_module4_data.py](file:///Users/ishaananandwad/Desktop/DRIVEALERT/tests/test_module4_data.py)
+
+---
+
+## 7. Actual Implementation & Extraction Results
+
+Executed via `python -m src.data --workers 6`:
+
+- **Trial Coverage:** `36 / 36` available DROZY trials across `14` subjects (`6` original ULg missing trials: `7-1, 9-1, 10-2, 12-2, 12-3, 13-3`; missing `annotations-auto` files: `28` `s2`, `27` `s3`).
+- **Synchronization Verification:** `36 / 36` trials passed `sync_ok = True` (`20` at `30.0 fps`, `16` at `15.0 fps`; exact `1:1` `.mp4` frame count vs `timestamps/*.txt`; sub-second EDF start offsets `9–995 ms` verified against hardware `Cam-Sync` first edge at `2–33 ms`). Four dark trials (`4-2, 5-3, 6-3, 8-2`) emitted non-fatal `Cam-Sync` edge-count warnings (`6.23%–81.20%` fewer hardware trigger edges than video frames).
+- **Extracted Feature Matrix (`data/features/drozy_windows_60s_10s.csv`, gitignored):**
+  - Total rows: **`1,980`** windows (`55` windows per trial) × **`53`** columns (`20` vision features + `6` ECG/HRV features + metadata, quality flags, trial-level KSS fields, and window-level PVT fields).
+  - Accepted (`quality_ok == True`): **`1,961` (`99.04%`)** with `0` NaNs across core vision/ECG feature columns.
+  - Rejected (`quality_ok == False`): **`19` (`0.96%`)** — all from noisy ECG segments in trial `6-1` (`insufficient_valid_rr`: `10–19` valid RR intervals vs `>= 20` required).
+  - Landmark detection via Module 2 (`MediaPipe FaceLandmarker`) achieved `99.88%–100.0%` frame detection across all 36 NIR videos (including `6` total CLAHE fallback recoveries across trials `5-3, 6-3, 7-3, 8-1, 14-2`).
+- **Label Availability (`1,961` `quality_ok` windows):**
+  - Trial-level `KSS` (`kss_target_scope = "trial_level_pre_test"`): `trial_kss_raw` spans `2–9`; `trial_kss_binary` has `861` Alert (`<=5`), `825` Drowsy (`>=7`), and `275` intermediate `KSS=6` (`NaN`); `trial_kss_3class` has `806` (`<=4`), `330` (`5–6`), `825` (`>=7`).
+  - Objective window-level `PVT`: `1,961 / 1,961` (`100%`) contain valid stimuli (`1,078` with `pvt_has_lapse = 1`, `883` with `pvt_has_lapse = 0`).
+- **Split Integrity:** Verified zero subject, trial, or row overlap across **14-fold LOSO** (`test_sizes`: `[165, 165, 165, 165, 165, 146, 110, 165, 110, 110, 165, 55, 110, 165]`) and **5-fold GroupedKFold** (`test_sizes`: `[440, 385, 330, 421, 385]`).
+- **Tests:** `python -m unittest discover -s tests -v` — **`37 / 37` tests passing**.

@@ -1,0 +1,42 @@
+# DriveAlert Module 4: DROZY Dataset Preparation & Feature Extraction Config
+
+drozy_root: "data/external/drozy/raw"
+output_features_path: "data/features/drozy_windows_60s_10s.csv"
+output_summary_path: "data/features/drozy_extraction_summary.json"
+
+sync:
+  max_start_offset_ms: 1500.0
+  max_cam_sync_diff_ratio: 0.05
+
+windowing:
+  window_sec: 60.0
+  step_sec: 10.0
+  trial_duration_sec: 600.0
+
+vision:
+  model_path: "models/face_landmarker.task"
+  min_face_detection_confidence: 0.25
+  min_face_presence_confidence: 0.25
+  min_tracking_confidence: 0.25
+  use_clahe_fallback: true      # Retry failed NIR frame detections with CLAHE contrast enhancement
+  ear_threshold: 0.23
+  mar_threshold: 0.60
+  yawn_min_duration_sec: 1.2
+  blink_min_closed_frames: 2
+  prolonged_closure_sec: 0.8
+
+ecg:
+  config_path: "configs/ecg.yaml"
+
+quality:
+  min_face_present_pct: 70.0    # Require >= 70% detected face frames in a 60s window
+  min_valid_rr_count: 20        # Require >= 20 valid RR intervals in a 60s window
+
+labels:
+  kss_alert_max: 5              # Trial-level weak binary KSS: <= 5 alert (0)
+  kss_drowsy_min: 7             # Trial-level weak binary KSS: >= 7 drowsy (1); KSS=6 -> NaN
+  pvt_lapse_ms: 500.0
+  pvt_false_start_ms: 100.0
+
+splits:
+  grouped_k_folds: 5

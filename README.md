@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Module 3 — ECG & HRV Signal Processing (Complete & Verified on DROZY)**  
-> Modules 2 (`src/vision/`) and 3 (`src/ecg/`) are implemented, unit-tested, and verified on real data (MacBook webcam for Module 2; all 36 DROZY 512 Hz `.edf` recordings for Module 3).  
-> **Not yet implemented:** Machine-learning model training, multimodal fusion, and ESP32 hardware integration.
+> **Current Development Status:** **Module 4 — Dataset Preparation & Feature Extraction (Complete & Verified on DROZY)**  
+> Modules 2 (`src/vision/`), 3 (`src/ecg/`), and 4 (`src/data/`) are implemented, unit-tested, and verified on real data (MacBook webcam for Module 2; all 36 DROZY trials / 1,980 windows for Modules 3 & 4).  
+> **Not yet implemented:** Machine-learning model training, multimodal fusion evaluation, and ESP32 hardware integration.
 
 ---
 
@@ -241,4 +241,7 @@ python -m unittest discover -s tests -v
   - Modular webcam capture, MediaPipe `FaceLandmarker` detection, EAR, MAR/yawn detection, blink state machine & rate, sliding-window PERCLOS, `solvePnP` head pose, OpenCV live HUD, YAML config (`configs/vision.yaml`), documentation (`docs/vision_module.md`), and synthetic unit tests (`tests/`) implemented and verified.
 - **Module 3 — ECG & HRV Signal Processing:** **Complete & Verified on DROZY**
   - Modular EDF/CSV ECG loading, bandpass/notch preprocessing, overlapping-window adaptive R-peak detection, RR cleaning, time-domain HRV (`Mean HR`, `SDNN`, `RMSSD`, `pNN50`), YAML config (`configs/ecg.yaml`), documentation (`docs/ecg_module.md`), unit tests (`tests/test_ecg_pipeline.py`), and batch verification across all 36 DROZY `.edf` recordings completed.
-- **Next Planned Modules:** Feature extraction & ML classification (`src/data/`, `src/models/`), multimodal fusion, and ESP32/AD8232 hardware integration.
+- **Module 4 — Dataset Preparation & Feature Extraction:** **Complete & Verified on DROZY**
+  - Trial indexing (`drozy_index.py`), timestamp/EDF/PVT sync validation (`sync.py`), synchronized 60s/10s multimodal feature extraction (`feature_extractor.py`), and leakage-free subject-wise LOSO/GroupedKFold splitting (`splits.py`) implemented ([Module 4 Plan & Results](docs/module4_plan.md)).
+  - Extracted `1,980` windows (`1,961` `quality_ok`, `19` rejected in `6-1`) across all `36` DROZY trials.
+- **Next Planned Modules:** ML classification & multimodal fusion (`src/models/`, `src/evaluation/`), and ESP32/AD8232 hardware integration.
