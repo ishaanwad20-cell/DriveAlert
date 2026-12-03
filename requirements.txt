@@ -1,0 +1,12 @@
+# DriveAlert Phase 1 Baseline Dependencies
+# Python 3.11 (macOS arm64 / Apple Silicon)
+
+numpy
+pandas
+scipy
+matplotlib
+scikit-learn
+opencv-python
+jupyter
+pyyaml
+joblib

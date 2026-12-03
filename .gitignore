@@ -1,0 +1,79 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing and tooling caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# macOS system files
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Editor / IDE temporary files (keep project configs intentional)
+*.swp
+*.swo
+*~
+
+# Temporary files and logs
+*.tmp
+*.temp
+*.log
+logs/
+
+# Large datasets and raw sensor/video files
+data/raw/*
+data/processed/*
+data/features/*
+data/external/*
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.wav
+*.hdf5
+*.h5
+
+# Trained model binaries and temporary outputs
+models/*.pkl
+models/*.joblib
+models/*.sav
+models/*.onnx
+results/metrics/*
+results/plots/*
+results/predictions/*
