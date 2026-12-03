@@ -1,0 +1,32 @@
+# DriveAlert Module 3: ECG & HRV Signal Processing Configuration
+
+dataset:
+  drozy_root: "data/external/drozy/raw"
+  channel_aliases: ["ECG", "EKG", "ECG1", "ECG2"]
+  expected_sampling_rate_hz: 512.0
+
+preprocessing:
+  remove_dc_offset: true
+  bandpass_low_hz: 0.5
+  bandpass_high_hz: 40.0
+  filter_order: 4
+  notch_freq_hz: 50.0        # 50 Hz for European/DROZY recordings; set 60.0 for US mains or null to disable
+  notch_quality: 30.0
+
+r_peak:
+  qrs_low_hz: 5.0
+  qrs_high_hz: 18.0
+  qrs_filter_order: 3
+  integration_window_ms: 150.0
+  min_rr_ms: 350.0           # ~171 bpm upper cap; avoids T-wave double counting at 300-340 ms
+  max_rr_ms: 2000.0          # Corresponds to 30 bpm physiological lower limit
+  prominence_factor: 0.42    # Adaptive threshold relative to local QRS energy
+  adaptive_window_sec: 4.0   # Local window for adaptive thresholding against motion spikes
+  search_radius_ms: 75.0     # Local R-peak alignment window around integrated QRS peak
+
+hrv:
+  min_valid_rr_count: 5
+  outlier_filter_enabled: true
+  rr_ectopic_deviation_pct: 25.0
+  window_sec: 60.0
+  step_sec: 10.0

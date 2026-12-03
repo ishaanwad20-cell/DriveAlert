@@ -13,3 +13,6 @@ joblib
 
 # Module 2: Computer Vision (Apple Silicon / Python 3.11 compatible)
 mediapipe
+
+# Module 3: ECG & HRV Signal Processing
+pyedflib

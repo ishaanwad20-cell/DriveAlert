@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Module 2 — Computer Vision Development (Implemented & Verified)**  
-> Webcam capture, facial landmark detection, EAR, MAR, blink rate, PERCLOS, and head-pose estimation are implemented under `src/vision/`.  
-> **Not yet implemented:** ECG processing, machine-learning model training, multimodal fusion, and ESP32 hardware integration. The current module computes behavioral visual indicators only and does not claim clinical drowsiness detection or validated classification accuracy.
+> **Current Development Status:** **Module 3 — ECG & HRV Signal Processing (Complete & Verified on DROZY)**  
+> Modules 2 (`src/vision/`) and 3 (`src/ecg/`) are implemented, unit-tested, and verified on real data (MacBook webcam for Module 2; all 36 DROZY 512 Hz `.edf` recordings for Module 3).  
+> **Not yet implemented:** Machine-learning model training, multimodal fusion, and ESP32 hardware integration.
 
 ---
 
@@ -83,11 +83,12 @@ Implemented in Module 2 ([Architecture & Math Details](docs/vision_module.md)):
 - Head-pose estimation uses approximate pinhole camera intrinsics (`fx = fy = frame_width`) without lens-specific calibration.
 
 ### ECG and HRV Module (`src/ecg/`)
-Planned responsibilities:
-- ECG signal acquisition from the **AD8232** single-lead heart rate monitor.
-- Signal filtering, baseline wander removal, and noise reduction.
-- **R-peak detection** and **RR interval** extraction.
-- **Heart Rate Variability (HRV)** feature extraction, including time-domain metrics such as **RMSSD**, **SDNN**, and **mean heart rate**.
+Implemented in Module 3 ([ECG Architecture & Math Details](docs/ecg_module.md)):
+- **EDF & CSV Signal Loading (`loader.py`):** Loads single-lead ECG waveforms from DROZY `.edf` PSG files (`pyedflib`) or tabular `.csv` captures (`pandas`).
+- **Signal Conditioning (`preprocessing.py`):** DC offset removal, zero-phase Butterworth bandpass (`0.5–40 Hz`), and configurable `50/60 Hz` mains notch filter.
+- **R-Peak Detection (`r_peak_detector.py`):** Pan-Tompkins-style QRS enhancement (`5–15 Hz` bandpass, derivative, squaring, 150 ms moving integration) with adaptive prominence thresholding and polarity-aware R-peak refinement.
+- **HRV Feature Extraction (`hrv.py`):** Physiological RR interval cleaning (`300–2000 ms` + optional local-median outlier filter) and overall/sliding-window `Mean HR`, `Mean RR`, `SDNN`, `RMSSD`, `NN50`, and `pNN50`.
+- **CLI (`src/ecg/__main__.py`):** Analyze any EDF or CSV ECG recording via `python -m src.ecg --edf <path>`.
 
 ### Machine-Learning Module (`src/models/`, `src/evaluation/`)
 Planned responsibilities:
@@ -116,7 +117,7 @@ The planned alerting subsystem uses an **ESP32** microcontroller connected to:
 
 - **Language:** Python 3.11 (Apple Silicon / macOS)
 - **Numerical & Data Processing:** `numpy`, `pandas`
-- **Signal Processing:** `scipy`
+- **Signal Processing & EDF I/O:** `scipy`, `pyedflib`
 - **Computer Vision & Landmarks:** `opencv-python`, `mediapipe` (`FaceLandmarker` Tasks API with official Google `face_landmarker.task`)
 - **Machine Learning & Serialization:** `scikit-learn`, `joblib`
 - **Visualization & Experimentation:** `matplotlib`, `jupyter`
@@ -238,4 +239,6 @@ python -m unittest discover -s tests -v
   - Project directory structure, `.venv` (Python 3.11.14), `requirements.txt`, `.gitignore`, and Git repository established.
 - **Module 2 — Computer Vision Development:** **Complete**
   - Modular webcam capture, MediaPipe `FaceLandmarker` detection, EAR, MAR/yawn detection, blink state machine & rate, sliding-window PERCLOS, `solvePnP` head pose, OpenCV live HUD, YAML config (`configs/vision.yaml`), documentation (`docs/vision_module.md`), and synthetic unit tests (`tests/`) implemented and verified.
-- **Next Planned Modules:** ECG signal acquisition & HRV extraction (`src/ecg/`), ML classification & multimodal fusion (`src/models/`), and ESP32 embedded hardware alerting.
+- **Module 3 — ECG & HRV Signal Processing:** **Complete & Verified on DROZY**
+  - Modular EDF/CSV ECG loading, bandpass/notch preprocessing, overlapping-window adaptive R-peak detection, RR cleaning, time-domain HRV (`Mean HR`, `SDNN`, `RMSSD`, `pNN50`), YAML config (`configs/ecg.yaml`), documentation (`docs/ecg_module.md`), unit tests (`tests/test_ecg_pipeline.py`), and batch verification across all 36 DROZY `.edf` recordings completed.
+- **Next Planned Modules:** Feature extraction & ML classification (`src/data/`, `src/models/`), multimodal fusion, and ESP32/AD8232 hardware integration.

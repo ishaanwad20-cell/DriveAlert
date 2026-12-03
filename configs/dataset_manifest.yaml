@@ -1,0 +1,220 @@
+# DriveAlert Dataset Research & Audit Manifest
+# Status: Audited only. Do NOT download datasets without explicit user approval.
+# UNKNOWN indicates attributes not publicly verifiable from primary source pages without download/access approval.
+
+datasets:
+  - id: pmc11819803_essahraui_2025
+    official_name: "Real-Time Driver Drowsiness Detection Using Facial Analysis and Machine Learning Techniques"
+    source_type: benchmark_publication
+    classification: research_reference_only
+    url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11819803/"
+    doi: "10.3390/s25030812"
+    authors: "Siham Essahraui, Ismail Lamaakal, Ikhlas El Hamly, Yassine Maleh, Ibrahim Ouahbi, Khalid El Makkaoui, Mouncef Filali Bouami, Paweł Pławiak, Osama Alfarraj, Ahmed A. Abd El-Latif"
+    year: 2025
+    participants: N/A
+    recordings_count: N/A
+    total_duration: N/A
+    modalities:
+      - vision_benchmark_only
+    cardiac_signals:
+      raw_ecg: false
+      rr_intervals: false
+      heart_rate: false
+      hrv_precomputed: false
+      notes: "Mentions ECG/EEG only in literature review; experiments evaluate NTHUDDD, YawDD, and UTA-RLDD."
+    video_available: false
+    facial_landmarks_available: false
+    labels: "Evaluates external datasets (NTHUDDD, YawDD, UTA-RLDD); no original dataset labels."
+    kss_available: false
+    sampling_rates: N/A
+    file_formats:
+      - html
+      - pdf
+    estimated_storage: "N/A (paper only)"
+    download_procedure: "Open-access article on PubMed Central."
+    license_notes: "CC BY 4.0 (publication text)"
+    citation: "Essahraui et al., Sensors 2025, 25(3), 812. DOI: 10.3390/s25030812"
+    target_local_path: null
+    download_status: not_applicable
+
+  - id: yawdd
+    official_name: "YawDD: Yawning Detection Dataset"
+    source_type: dataset
+    classification: supporting_dataset
+    url: "https://ieee-dataport.org/open-access/yawdd-yawning-detection-dataset"
+    doi: "10.21227/e1qm-hb90"
+    authors: "Shabnam Abtahi, Mona Omidyeganeh, Shervin Shirmohammadi, Behnoosh Hariri"
+    year: 2014
+    participants: "UNKNOWN on DataPort page (Set 2: 29 subjects; literature cites 107 total: 57M, 50F)"
+    recordings_count: 351
+    total_duration: UNKNOWN
+    modalities:
+      - rgb_video_no_audio
+    cardiac_signals:
+      raw_ecg: false
+      rr_intervals: false
+      heart_rate: false
+      hrv_precomputed: false
+      notes: "No physiological or cardiac signals recorded."
+    video_available: true
+    facial_landmarks_available: false
+    labels: "Unlabeled frame-level sequences; Set 1 (322 clips) grouped by normal/talking-singing/yawning scenario; Set 2 (29 clips) contains all 3 sequentially."
+    kss_available: false
+    sampling_rates:
+      video_fps: 30
+    file_formats:
+      - avi
+      - rar.gz
+    estimated_storage: "4.94 GB compressed (YawDD.rar.gz)"
+    download_procedure: "Free IEEE DataPort login required to download YawDD.rar.gz."
+    license_notes: "Creative Commons Attribution (CC BY); check Participants Information 'Allow picture to be shared publicly?' column before publishing screenshots."
+    citation: "S. Abtahi et al., 'YawDD: A Yawning Detection Dataset', Proc. ACM MMSys, 2014, pp. 24-28. DOI: 10.1145/2557642.2563678"
+    target_local_path: "data/external/yawdd/"
+    download_status: not_downloaded
+
+  - id: uta_rldd
+    official_name: "UTA Real-Life Drowsiness Dataset (UTA-RLDD)"
+    source_type: dataset
+    classification: supporting_dataset
+    url: "https://sites.google.com/view/utarldd/home"
+    doi: UNKNOWN
+    authors: "Reza Ghoddoosian, Marnim Galib, Vassilis Athitsos"
+    year: 2019
+    participants: 60
+    recordings_count: 180
+    total_duration: "~30 hours (~10 minutes per video)"
+    modalities:
+      - rgb_video
+    cardiac_signals:
+      raw_ecg: false
+      rr_intervals: false
+      heart_rate: false
+      hrv_precomputed: false
+      notes: "No physiological or cardiac signals recorded."
+    video_available: true
+    facial_landmarks_available: false
+    labels: "Video-level self-reported 3-class labels via KSS table: 0 (Alert, KSS 1-3), 5 (Low Vigilant, KSS 6-7), 10 (Drowsy, KSS 8-9)."
+    kss_available: true
+    kss_notes: "Used as participant guide for 1 video-level class per 10-min recording; no continuous KSS time series."
+    sampling_rates:
+      video_fps: "< 30 fps (variable consumer phones/webcams)"
+    file_formats:
+      - "Consumer RGB video (e.g., mp4/mov; exact codec mix UNKNOWN)"
+    estimated_storage: "111.3 GB"
+    download_procedure: "Google Drive folder linked from official site (5 predefined cross-validation folds)."
+    license_notes: "Formal SPDX license UNKNOWN on official site. Must protect subject identities; only 36/60 subjects consented to image publication."
+    citation: "Ghoddoosian, Galib, Athitsos, 'A Realistic Dataset and Baseline Temporal Model for Early Drowsiness Detection', IEEE CVPRW, 2019 (arXiv:1904.07312)."
+    target_local_path: "data/external/uta_rldd/"
+    download_status: not_downloaded
+
+  - id: drozy
+    official_name: "The ULg Multimodality Drowsiness Database (DROZY)"
+    source_type: dataset
+    classification: primary_dataset
+    url: "https://www.drozy.ulg.ac.be/"
+    archive_url: "https://orbi.uliege.be/handle/2268/191620"
+    doi: "10.1109/WACV.2016.7477715"
+    authors: "Quentin Massoz, Thomas Langohr, Clémentine François, Jacques G. Verly"
+    year: 2016
+    participants: 14
+    recordings_count: "36 trials (42 planned; 7-1 not held, 5 lost in backup)"
+    total_duration: "~6 hours (10-minute PVT trials across 36 sessions)"
+    modalities:
+      - nir_intensity_video_8bit
+      - facial_landmarks_2d_3d_68pt
+      - psg_eeg_eog_emg_ecg
+      - kss
+      - pvt_reaction_times
+    cardiac_signals:
+      raw_ecg: true
+      raw_ecg_sampling_hz: 512
+      rr_intervals: false
+      heart_rate: false
+      hrv_precomputed: false
+      notes: "Raw ECG waveform recorded in .edf PSG files at 512 Hz; RR intervals, HR, and HRV must be computed from raw ECG."
+    video_available: true
+    video_notes: "8-bit NIR .mp4 videos (512x424) included in ORBi DROZY.zip; raw 16-bit NIR/depth tarballs excluded from ORBi archive."
+    facial_landmarks_available: true
+    facial_landmarks_notes: "68 landmarks in 2D pixels and 3D mm (manual for 720 frames, automatic for all frames)."
+    labels: "Pre-trial KSS scores (1-9 in KSS.txt; 0 for missing 7-1) + objective PVT stimulus timestamps and reaction times (ms)."
+    kss_available: true
+    sampling_rates:
+      psg_ecg_hz: 512
+      video_fps: "30 fps (15 fps in darkness for tests 2 and 3 of subjects 1-8)"
+    file_formats:
+      - mp4
+      - edf
+      - txt
+      - yaml
+      - png
+      - zip
+    estimated_storage: "2.46 GB compressed (DROZY.zip on ORBi; original unpruned archive was ~283 GB)"
+    download_procedure: "Direct download of DROZY.zip from ULiège ORBi (https://orbi.uliege.be/handle/2268/191620)."
+    license_notes: "Custom ULg-INTELSIG License Agreement (2018-07-18): non-commercial research/evaluation only; no redistribution; no modification; protect identities; no display of non-publishable images."
+    citation: "Massoz, Langohr, François, Verly, 'The ULg Multimodality Drowsiness Database (called DROZY) and Examples of Use', IEEE WACV 2016."
+    target_local_path: "data/external/drozy/"
+    download_status: extracted_core_verified_cleaned
+    local_notes: >-
+      Incomplete DROZY.zip (1.62 GB of 2.46 GB) removed after extraction; LICENSE.pdf preserved.
+      Verified readable locally: 36/36 psg/*.edf (512 Hz ECG), 36/36 videos_i8/*.mp4 (20 at 30 fps, 16 at 15 fps),
+      36/36 pvt-rt/*.csv, 36/36 timestamps/*.txt, 36/36 interpIndices/*.txt, KSS.txt (14x3),
+      kinect-intrinsics.yaml, and annotations-manual/.
+      Missing 55/72 annotations-auto/* files due to stream truncation at 1.62 GB; Module 4 will extract
+      landmarks directly from videos_i8/*.mp4 via MediaPipe FaceLandmarker.
+
+  - id: ul_dd_pmid41735340
+    official_name: "UL-DD: A multimodal drowsiness dataset using video, biometric, and behavioral data"
+    source_type: dataset
+    classification: supporting_dataset
+    url: "https://pubmed.ncbi.nlm.nih.gov/41735340/"
+    fulltext_url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC13039290/"
+    repository_url: "https://zenodo.org/records/17978727"
+    doi: "10.1038/s41597-025-06540-1"
+    authors: "Morteza Bodaghi, Majid Hosseini, Raju Gottumukkala, Ravi Teja Bhupatiraju, Iftikhar Ahmad, Moncef Gabbouj"
+    year: 2026
+    participants: 19
+    recordings_count: "35 sessions (16 subjects x 2 sessions, 3 subjects x 1 session)"
+    total_duration: "~1,400 minutes (~40 minutes per session)"
+    modalities:
+      - ir_video_16_of_19_subjects
+      - depth_video_16_of_19_subjects
+      - rgb_pose_video_16_of_19_subjects
+      - facial_landmarks_68pt_dlib
+      - facial_action_units_30
+      - pose_landmarks_33pt_mediapipe
+      - empatica_e4_bvp_ibi_hr_eda_temp_acc
+      - checkme_o2_max_spo2_pr_motion
+      - grip_pressure
+      - simulator_telemetry
+      - kss
+    cardiac_signals:
+      raw_ecg: false
+      rr_intervals: true
+      rr_intervals_notes: "Optical PPG-derived Inter-Beat Intervals (IBI) from Empatica E4 BVP, NOT ECG R-peak intervals."
+      heart_rate: true
+      heart_rate_notes: "Empatica E4 HR (1 Hz) and Checkme O2 Max Pulse Rate (0.5 Hz)."
+      hrv_precomputed: false
+      notes: "NO raw ECG available. Cannot be used to validate AD8232 ECG signal filtering or R-peak detection."
+    video_available: true
+    video_notes: "Videos available for 16/19 subjects (missing for B, I, M due to consent); extracted FL/FAU/PL CSVs available for all 19/19 subjects."
+    facial_landmarks_available: true
+    labels: "Self-reported KSS every 4 minutes (10 intervals per session in Labels.csv) + Awake/Drowsy session tags."
+    kss_available: true
+    sampling_rates:
+      video_fl_fau_pl_telemetry_hz: 60
+      acc_hz: 32
+      eda_temp_hz: 4
+      bvp_hz: "UNKNOWN (paper text states 4 Hz under BVP, likely editorial copy of TEMP; standard Empatica E4 BVP is 64 Hz)"
+      grip_pressure_hz: 3
+      hr_hz: 1
+      spo2_pr_motion_hz: 0.5
+      ibi: "Event-based timestamps"
+    file_formats:
+      - mp4
+      - csv
+    estimated_storage: "UNKNOWN (Zenodo record access_right=restricted hides archive size; raw pre-cropped capture was ~113 GB/subject)"
+    download_procedure: "Zenodo restricted-access request (requires Zenodo account + institutional/R&D email)."
+    license_notes: "Zenodo metadata lists CC BY 4.0 under restricted-access privacy terms; Scientific Data article is CC BY-NC-ND 4.0."
+    citation: "Bodaghi et al., Scientific Data 13, 506 (2026). DOI: 10.1038/s41597-025-06540-1"
+    target_local_path: "data/external/ul_dd/"
+    download_status: not_downloaded
