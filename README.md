@@ -2,8 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Phase 1 — Software Environment Setup (In Progress / Foundation Established)**  
-> No computer vision pipelines, ECG processing algorithms, machine-learning models, or ESP32 firmware have been implemented or trained yet. The system is not yet operational.
+> **Current Development Status:** **Module 2 — Computer Vision Development (Implemented & Verified)**  
+> Webcam capture, facial landmark detection, EAR, MAR, blink rate, PERCLOS, and head-pose estimation are implemented under `src/vision/`.  
+> **Not yet implemented:** ECG processing, machine-learning model training, multimodal fusion, and ESP32 hardware integration. The current module computes behavioral visual indicators only and does not claim clinical drowsiness detection or validated classification accuracy.
 
 ---
 
@@ -65,13 +66,21 @@ Embedded Alerts (ESP32 → OLED Display, Buzzer, Vibration Motor)
 ## 5. Module Descriptions
 
 ### Computer Vision Module (`src/vision/`)
-Planned responsibilities:
-- Face detection and facial landmark detection.
-- **Eye Aspect Ratio (EAR)** calculation for blink and eye-closure tracking.
-- **Mouth Aspect Ratio (MAR)** calculation for yawn detection.
-- **Percentage of Eye Closure (PERCLOS)** over sliding time windows.
-- **Blink rate** estimation.
-- **Head-pose estimation** (pitch, yaw, roll) to detect nodding or distraction.
+Implemented in Module 2 ([Architecture & Math Details](docs/vision_module.md)):
+- **Webcam Capture (`webcam.py`):** Opens the MacBook built-in camera via OpenCV `AVFoundation`, computes rolling FPS, and exits cleanly with `Q`.
+- **Face & Landmark Detection (`face_detector.py`):** Uses MediaPipe `FaceLandmarker` Tasks API (`models/face_landmarker.task`) to extract 478 3D facial landmarks and handles missing faces safely.
+- **Eye Aspect Ratio (`metrics.py`):** Computes left, right, and average EAR using $\text{EAR} = (\|P_2 - P_6\| + \|P_3 - P_5\|) / (2 \|P_1 - P_4\|)$ with configurable threshold in `configs/vision.yaml` (`0.20–0.25`).
+- **Mouth Aspect Ratio & Yawn Indicator (`metrics.py`):** Computes inner-lip MAR with a configurable threshold (`0.50–0.70`) and sustained-duration filtering to avoid flagging normal speech as yawns.
+- **Blink Detection (`blink_detector.py`):** State-machine (`OPEN`/`CLOSED`) blink counter requiring eye closure followed by reopening (preventing prolonged closures from counting as multiple blinks) and sliding-window blink rate (blinks/min).
+- **PERCLOS (`perclos.py`):** Sliding-window percentage of time eyes are closed across valid face-detected frames, tracking face-detection coverage separately.
+- **Head-Pose Estimation (`head_pose.py`):** Estimates pitch, yaw, and roll in degrees via 6-point `cv2.solvePnP` and `cv2.RQDecomp3x3`, rejecting degenerate or unreliable estimates.
+- **Real-Time Visualization (`visualizer.py`):** Displays face box, landmarks, 3D head-pose axes, FPS, detection status, and color-coded behavioral indicators.
+
+#### Known Limitations (Module 2)
+- Behavioral indicators (low EAR, elevated PERCLOS, sustained high MAR, head tilt) do **not** alone establish that a driver is drowsy, and no labeled-dataset accuracy is claimed.
+- Heuristic thresholds (`EAR = 0.23`, `MAR = 0.60`, `PERCLOS = 15%`) are not yet calibrated per individual.
+- Landmark stability degrades under low light, harsh backlighting, sunglasses/occlusions, or extreme head turns.
+- Head-pose estimation uses approximate pinhole camera intrinsics (`fx = fy = frame_width`) without lens-specific calibration.
 
 ### ECG and HRV Module (`src/ecg/`)
 Planned responsibilities:
@@ -108,14 +117,14 @@ The planned alerting subsystem uses an **ESP32** microcontroller connected to:
 - **Language:** Python 3.11 (Apple Silicon / macOS)
 - **Numerical & Data Processing:** `numpy`, `pandas`
 - **Signal Processing:** `scipy`
-- **Computer Vision:** `opencv-python`
+- **Computer Vision & Landmarks:** `opencv-python`, `mediapipe` (`FaceLandmarker` Tasks API with official Google `face_landmarker.task`)
 - **Machine Learning & Serialization:** `scikit-learn`, `joblib`
 - **Visualization & Experimentation:** `matplotlib`, `jupyter`
 - **Configuration Management:** `pyyaml`
 - **Version Control:** Git
 - **IDE:** Visual Studio Code
 
-> **Note:** Heavyweight frameworks (such as MediaPipe, TensorFlow, or PyTorch) are intentionally excluded during Phase 1 and will be evaluated in later phases when specific modeling and landmark requirements are finalized.
+> **Note:** Heavyweight deep-learning training frameworks (TensorFlow and PyTorch) are intentionally excluded. `mediapipe` provides lightweight CPU/XNNPACK facial landmark inference on Apple Silicon.
 
 ---
 
@@ -147,7 +156,8 @@ DriveAlert/
 │   ├── plots/          # Diagnostic figures and performance curves
 │   └── predictions/    # Saved inference outputs
 │
-├── configs/            # YAML configuration files for experiments and hardware
+├── configs/            # YAML configuration files (e.g., configs/vision.yaml)
+├── docs/               # Module-specific architecture and mathematical documentation
 ├── tests/              # Unit and integration tests
 │
 ├── requirements.txt    # Baseline Python dependencies
@@ -194,13 +204,38 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
+### Download the Official Facial Landmark Model (Module 2)
+Module 2 uses Google's official MediaPipe `FaceLandmarker` float16 task bundle (`models/face_landmarker.task`) for 478-point 3D facial landmark detection:
+```bash
+curl -L -o models/face_landmarker.task https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+```
+
+### Granting macOS Camera Permissions
+1. On first launch, macOS will prompt for camera access for the terminal app or VS Code launching Python. Click **Allow**.
+2. To grant or verify access manually: open **System Settings → Privacy & Security → Camera** and enable **Terminal**, **iTerm**, or **Visual Studio Code** (whichever runs `.venv/bin/python`).
+3. If macOS previously denied permission and does not re-prompt, reset the camera TCC entry from Terminal:
+   ```bash
+   tccutil reset Camera
+   ```
+
+### Running the Computer Vision Monitor (Module 2)
+With `.venv` activated from the project root:
+```bash
+python -m src.vision --config configs/vision.yaml
+```
+Press **`Q`** (or close the window) to exit cleanly.
+
+### Running Unit Tests
+```bash
+python -m unittest discover -s tests -v
+```
+
 ---
 
 ## 10. Current Development Status
 
-- **Phase 1 — Software Environment Setup:** **Complete / Active Milestone**
-  - Project directory structure established.
-  - Isolated Python 3.11 virtual environment (`.venv`) configured.
-  - Baseline scientific, vision, and ML dependencies listed in `requirements.txt`.
-  - Git repository initialized with `.gitignore` and project documentation (`README.md`).
-- **Next Planned Phase (Phase 2):** Individual hardware component testing (camera capture verification, AD8232 ECG signal acquisition, and ESP32 peripheral interfacing).
+- **Phase 1 — Software Environment Setup:** **Complete**
+  - Project directory structure, `.venv` (Python 3.11.14), `requirements.txt`, `.gitignore`, and Git repository established.
+- **Module 2 — Computer Vision Development:** **Complete**
+  - Modular webcam capture, MediaPipe `FaceLandmarker` detection, EAR, MAR/yawn detection, blink state machine & rate, sliding-window PERCLOS, `solvePnP` head pose, OpenCV live HUD, YAML config (`configs/vision.yaml`), documentation (`docs/vision_module.md`), and synthetic unit tests (`tests/`) implemented and verified.
+- **Next Planned Modules:** ECG signal acquisition & HRV extraction (`src/ecg/`), ML classification & multimodal fusion (`src/models/`), and ESP32 embedded hardware alerting.

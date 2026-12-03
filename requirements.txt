@@ -10,3 +10,6 @@ opencv-python
 jupyter
 pyyaml
 joblib
+
+# Module 2: Computer Vision (Apple Silicon / Python 3.11 compatible)
+mediapipe

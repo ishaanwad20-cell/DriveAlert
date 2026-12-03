@@ -1,0 +1,57 @@
+# DriveAlert Module 2: Computer Vision Configuration
+
+camera:
+  index: 0
+  backend: "auto"          # "auto" (uses AVFoundation on macOS) or "avfoundation" or "default"
+  width: 1280
+  height: 720
+  fps: 30
+  flip_horizontal: true    # Mirror view for natural webcam interaction
+
+detector:
+  model_path: "models/face_landmarker.task"
+  num_faces: 1
+  min_face_detection_confidence: 0.5
+  min_face_presence_confidence: 0.5
+  min_tracking_confidence: 0.5
+
+ear:
+  threshold: 0.23          # Typical range: 0.20 - 0.25
+  right_eye_indices: [33, 160, 158, 133, 153, 144]
+  left_eye_indices: [362, 385, 387, 263, 373, 380]
+
+mar:
+  threshold: 0.60          # Typical range: 0.50 - 0.70
+  yawn_min_duration_sec: 1.2
+  mouth_indices: [78, 82, 13, 312, 308, 317, 14, 87]
+
+blink:
+  ear_threshold: 0.23      # Keep aligned with ear.threshold unless tuning separately
+  min_closed_frames: 2
+  rate_window_sec: 60.0
+  min_rate_elapsed_sec: 3.0
+  low_rate_warning_bpm: 6.0
+  high_rate_warning_bpm: 35.0
+  prolonged_closure_sec: 0.8
+
+perclos:
+  window_sec: 60.0
+  ear_threshold: 0.23
+  warning_threshold_pct: 15.0
+
+head_pose:
+  pitch_warning_deg: 20.0
+  yaw_warning_deg: 25.0
+  roll_warning_deg: 20.0
+  min_landmark_spread_px: 20.0
+  smoothing_alpha: 0.35    # EMA smoothing factor in (0, 1]; 1.0 disables smoothing
+
+display:
+  window_name: "DriveAlert - Computer Vision Monitor"
+  show_bounding_box: true
+  show_all_landmarks: false
+  show_eye_landmarks: true
+  show_mouth_landmarks: true
+  show_head_pose_axes: true
+  show_metrics_panel: true
+  panel_opacity: 0.65

@@ -74,6 +74,7 @@ models/*.pkl
 models/*.joblib
 models/*.sav
 models/*.onnx
+models/*.task
 results/metrics/*
 results/plots/*
 results/predictions/*
