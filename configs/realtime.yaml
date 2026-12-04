@@ -1,0 +1,83 @@
+# DriveAlert Module 6: Real-Time Multimodal Integration Configuration
+
+references:
+  vision_config: "configs/vision.yaml"
+  ecg_config: "configs/ecg.yaml"
+  data_config: "configs/data.yaml"
+  ml_config: "configs/ml.yaml"
+  models_dir: "models/final"
+
+camera:
+  enabled: true
+  source_mode: "webcam"          # "webcam" or "video_replay"
+  index: 0                       # MacBook built-in webcam default
+  backend: "auto"                # "auto" (AVFoundation on macOS), "avfoundation", "default"
+  width: 1280
+  height: 720
+  fps: 30
+  flip_horizontal: true
+  use_clahe_fallback: true       # Low-light contrast enhancement fallback on failed detection
+  reconnect_interval_sec: 2.0
+  max_consecutive_failures: 15
+  queue_maxsize: 8
+
+ecg:
+  enabled: true
+  source_mode: "replay"          # "serial" (physical adapter) or "replay" (CSV/EDF/array)
+  serial:
+    port: null                   # Must be explicitly configured e.g. "/dev/cu.usbserial-0001"
+    baud_rate: 115200
+    packet_format: "value_per_line"  # "value_per_line", "timestamp_value_csv", "json_line"
+    channel: "ecg"               # JSON field name or CSV column index/name when multi-column
+    timestamp_unit: "ms"         # "ms", "sec", or "host" (host monotonic receive time)
+    read_timeout_sec: 0.5
+    reconnect_interval_sec: 2.0
+    adc_saturation_min: null     # Optional numeric rail limits e.g. 0.0 / 4095.0 for clipping checks
+    adc_saturation_max: null
+    flatline_std_epsilon: 1.0e-6
+  sampling_rate_hz: 512.0        # Target uniform processing grid matching Module 3 / DROZY
+  chunk_size_samples: 64
+  edf_notch_resample_tol_hz: 2.0 # Resample to target sampling_rate_hz if live jitter exceeds tolerance
+
+windowing:
+  window_duration_sec: 60.0      # Exact Module 4 / M5.4 feature window
+  step_interval_sec: 10.0        # Exact Module 4 / M5.4 step interval
+  warmup_sec: 60.0               # Initial warm-up matching window_duration_sec
+  vision_buffer_sec: 90.0        # Rolling buffer retention >= window_duration_sec
+  ecg_buffer_sec: 90.0
+  vision_max_entries: 4500       # Bounds memory at ~50 FPS x 90s
+  ecg_max_samples: 90000         # Bounds memory at ~1000 Hz x 90s
+
+quality:
+  min_face_present_pct: 70.0     # Matching configs/data.yaml quality gate
+  min_vision_observations: 10
+  min_valid_rr_count: 20         # Matching configs/data.yaml quality gate
+  min_ecg_coverage_pct: 70.0     # Required active ECG window duration coverage
+  max_vision_staleness_sec: 3.0
+  max_ecg_staleness_sec: 3.0
+  max_ecg_rejected_rr_ratio: 0.40
+
+inference:
+  models_dir: "models/final"
+  model_id: "kss_multimodal_calibrated"  # Primary calibrated multimodal KSS model; also supports kss_multimodal_rbf_svc, kss_multimodal_rf, pvt_vision_logreg, pvt_late_fusion_logreg
+  verify_checksums: true
+  allow_missing_modality_fallback: false  # Set true when using pvt_late_fusion_logreg and allowing single-modality fallback
+
+replay:
+  video_path: null               # Optional path to .avi/.mp4 recording when camera.source_mode == "video_replay"
+  ecg_path: null                 # Optional path to .edf or .csv recording when ecg.source_mode == "replay"
+  ecg_channel_name: null
+  ecg_csv_value_column: "ecg"
+  ecg_csv_time_column: null
+  playback_speed: 1.0            # 1.0 = real-time; >1.0 accelerated testing (0.0 = max speed unthrottled)
+  loop: false
+
+display:
+  enabled: true
+  window_name: "DriveAlert Module 6 — Real-Time Multimodal Monitor"
+  refresh_ms: 30
+  ecg_trace_seconds: 6.0
+
+logging:
+  level: "INFO"
+  output_jsonl_path: null        # Optional local run log under results/predictions/ (gitignored)

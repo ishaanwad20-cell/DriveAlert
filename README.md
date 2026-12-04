@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Modules 2–5.4 Complete & Verified on DROZY**  
-> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), and the Inference & Decision Interface (`src/inference/`) are implemented and tested.  
-> **Not yet implemented:** Real-time Module 6 runtime loop and ESP32 hardware integration.
+> **Current Development Status:** **Modules 2–6 Complete (Host-Based Real-Time Integration Verified via Replay)**  
+> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), Inference Interface (`src/inference/`), and Real-Time Multimodal Integration (`src/realtime/`) are implemented and tested.  
+> **Not yet implemented:** Module 7 temporal alert/decision controller and ESP32 hardware integration.
 
 ---
 
@@ -246,4 +246,6 @@ python -m unittest discover -s tests -v
   - Extracted `1,980` windows (`1,961` `quality_ok`, `19` rejected in `6-1`) across all `36` DROZY trials.
 - **Modules 5.1–5.4 — ML Pipeline, Experiments, Model Export & Inference Interface:** **Complete & Verified**
   - Leakage-safe LOSO/GroupedKFold pipeline (`src/ml/`), Module 5.2 baseline & Module 5.3 advanced fusion/calibration/normalization/selection/regression experiments ([Module 5 Plan](docs/module5_plan.md)), and Module 5.4 model export + SHA-256 verified `src/inference/` API ([Model Export & Feature Contract](docs/module5_4_model_export.md)).
-- **Next Planned Modules:** Real-time multimodal orchestration (Module 6) and ESP32/AD8232 hardware integration.
+- **Module 6 — Real-Time Multimodal Integration:** **Complete (Replay-Verified)**
+  - Concurrent `CameraWorker` (`src/vision/`) + `ECGWorker` (`src/ecg/` serial & EDF/CSV replay adapters), monotonic `60 s`/`10 s` rolling buffers, Module 4 feature-compatible `WindowBuilder`, Module 5.4 `RealtimeInferenceEngine`, and optional OpenCV telemetry dashboard (`src/realtime/`, `configs/realtime.yaml`, [Module 6 Architecture](docs/module6_realtime_integration.md)).
+- **Next Planned Modules:** Module 7 temporal alert decision layer and ESP32/AD8232 hardware integration.
