@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Module 4 — Dataset Preparation & Feature Extraction (Complete & Verified on DROZY)**  
-> Modules 2 (`src/vision/`), 3 (`src/ecg/`), and 4 (`src/data/`) are implemented, unit-tested, and verified on real data (MacBook webcam for Module 2; all 36 DROZY trials / 1,980 windows for Modules 3 & 4).  
-> **Not yet implemented:** Machine-learning model training, multimodal fusion evaluation, and ESP32 hardware integration.
+> **Current Development Status:** **Modules 2–5.4 Complete & Verified on DROZY**  
+> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), and the Inference & Decision Interface (`src/inference/`) are implemented and tested.  
+> **Not yet implemented:** Real-time Module 6 runtime loop and ESP32 hardware integration.
 
 ---
 
@@ -244,4 +244,6 @@ python -m unittest discover -s tests -v
 - **Module 4 — Dataset Preparation & Feature Extraction:** **Complete & Verified on DROZY**
   - Trial indexing (`drozy_index.py`), timestamp/EDF/PVT sync validation (`sync.py`), synchronized 60s/10s multimodal feature extraction (`feature_extractor.py`), and leakage-free subject-wise LOSO/GroupedKFold splitting (`splits.py`) implemented ([Module 4 Plan & Results](docs/module4_plan.md)).
   - Extracted `1,980` windows (`1,961` `quality_ok`, `19` rejected in `6-1`) across all `36` DROZY trials.
-- **Next Planned Modules:** ML classification & multimodal fusion (`src/models/`, `src/evaluation/`), and ESP32/AD8232 hardware integration.
+- **Modules 5.1–5.4 — ML Pipeline, Experiments, Model Export & Inference Interface:** **Complete & Verified**
+  - Leakage-safe LOSO/GroupedKFold pipeline (`src/ml/`), Module 5.2 baseline & Module 5.3 advanced fusion/calibration/normalization/selection/regression experiments ([Module 5 Plan](docs/module5_plan.md)), and Module 5.4 model export + SHA-256 verified `src/inference/` API ([Model Export & Feature Contract](docs/module5_4_model_export.md)).
+- **Next Planned Modules:** Real-time multimodal orchestration (Module 6) and ESP32/AD8232 hardware integration.

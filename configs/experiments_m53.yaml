@@ -1,0 +1,45 @@
+# DriveAlert Module 5.3: Advanced Fusion, Calibration, Normalization, Selection, and Regression
+
+output:
+  metrics_dir: "results/metrics"
+  predictions_dir: "results/predictions"
+  per_subject_dir: "results/metrics/per_subject"
+
+late_fusion:
+  tasks: ["kss_binary", "pvt_lapse"]
+  cv_strategy: "loso"
+  inner_nested_folds: 5
+  calibration_method: "sigmoid"
+  pairs:
+    - id: "late_logreg"
+      vision_model: {model_type: "logistic_regression", params: {C: 1.0, max_iter: 1000, class_weight: "balanced", random_state: 42}}
+      ecg_model: {model_type: "logistic_regression", params: {C: 1.0, max_iter: 1000, class_weight: "balanced", random_state: 42}}
+      strategies: ["weighted_equal", "weighted_nested_cv", "rule_max_confidence", "rule_or"]
+    - id: "late_rbf_svc"
+      vision_model: {model_type: "rbf_svc", params: {C: 1.0, gamma: "scale", class_weight: "balanced", calibration_method: "sigmoid", calibration_cv: 5, random_state: 42}}
+      ecg_model: {model_type: "rbf_svc", params: {C: 1.0, gamma: "scale", class_weight: "balanced", calibration_method: "sigmoid", calibration_cv: 5, random_state: 42}}
+      strategies: ["weighted_equal", "weighted_nested_cv", "rule_max_confidence"]
+    - id: "late_rf"
+      vision_model: {model_type: "random_forest", params: {n_estimators: 200, max_depth: 8, min_samples_leaf: 3, class_weight: "balanced", random_state: 42, n_jobs: 4}}
+      ecg_model: {model_type: "random_forest", params: {n_estimators: 200, max_depth: 8, min_samples_leaf: 3, class_weight: "balanced", random_state: 42, n_jobs: 4}}
+      strategies: ["weighted_equal", "weighted_nested_cv"]
+
+feature_selection:
+  tasks: ["kss_binary", "pvt_lapse"]
+  modality: "multimodal"
+  k_grid: [5, 8, 12, 16, 25]
+  c_grid: [0.05, 0.1, 0.5, 1.0, 5.0]
+  inner_nested_folds: 5
+
+baseline_normalization:
+  calib_trial_num: 1
+  max_calib_kss: 5
+  classification_task: "pvt_lapse"
+  regression_tasks: ["pvt_mean_rt_ms", "pvt_lapse_rate"]
+  modalities: ["vision", "ecg", "multimodal"]
+
+pvt_regression:
+  tasks: ["pvt_mean_rt_ms", "pvt_lapse_rate"]
+  modalities: ["vision", "ecg", "multimodal"]
+  alpha_grid: [0.1, 1.0, 10.0, 50.0, 100.0]
+  inner_nested_folds: 5

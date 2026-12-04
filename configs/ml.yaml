@@ -1,0 +1,137 @@
+# DriveAlert Module 5: Leakage-Safe ML Pipeline Configuration
+
+dataset:
+  features_path: "data/features/drozy_windows_60s_10s.csv"
+  require_quality_ok: true
+
+# Explicit predictive feature groups (never include IDs, timestamps, quality flags, or targets)
+feature_sets:
+  vision:
+    - ear_mean
+    - ear_std
+    - ear_min
+    - ear_p10
+    - mar_mean
+    - mar_std
+    - mar_max
+    - yawn_count
+    - blink_count
+    - blink_rate_bpm
+    - prolonged_closure_pct
+    - perclos_pct
+    - pose_pitch_mean
+    - pose_pitch_std
+    - pose_yaw_mean
+    - pose_yaw_std
+    - pose_roll_mean
+    - pose_roll_std
+    - pose_valid_pct
+  ecg:
+    - hr_mean_bpm
+    - rr_mean_ms
+    - sdnn_ms
+    - rmssd_ms
+    - nn50_count
+    - pnn50_pct
+
+# Columns strictly forbidden from predictive feature matrices X
+forbidden_columns:
+  - subject_id
+  - trial_num
+  - trial_id
+  - window_idx
+  - start_sec
+  - end_sec
+  - nominal_video_fps
+  - effective_video_fps
+  - n_video_frames
+  - n_detected_frames
+  - face_present_pct
+  - sync_ok
+  - valid_rr_count
+  - rejected_rr_count
+  - vision_quality_ok
+  - ecg_quality_ok
+  - quality_ok
+  - rejection_reason
+  - trial_kss_raw
+  - trial_kss_binary
+  - trial_kss_3class
+  - kss_target_scope
+  - pvt_stim_count
+  - pvt_mean_rt_ms
+  - pvt_median_rt_ms
+  - pvt_lapse_count
+  - pvt_lapse_rate
+  - pvt_has_lapse
+
+preprocessing:
+  imputation_strategy: "median"  # Fit only inside training folds
+  scaler: "standard"             # "standard", "robust", or "none" (fit only inside training folds)
+  variance_threshold: 0.0        # Optional constant-feature removal inside training folds
+  select_k_best: null            # Optional integer K for SelectKBest(f_classif) inside training folds
+
+tasks:
+  kss_binary:
+    target_col: "trial_kss_binary"
+    target_scope: "trial_level_pre_test"
+    task_type: "binary_classification"
+    labels: [0, 1]
+    class_names:
+      0: "Alert/Low-Sleepiness (KSS <= 5)"
+      1: "Drowsy (KSS >= 7)"
+    drop_na_target: true
+    primary_cv: "loso"
+    secondary_cv: "grouped_kfold"
+    grouped_k_folds: 5
+
+  kss_3class:
+    target_col: "trial_kss_3class"
+    target_scope: "trial_level_pre_test"
+    task_type: "multiclass_classification"
+    labels: [0, 1, 2]
+    class_names:
+      0: "Alert (KSS <= 4)"
+      1: "Moderate (KSS 5-6)"
+      2: "Sleepy (KSS >= 7)"
+    drop_na_target: true
+    primary_cv: "loso"
+    secondary_cv: "grouped_kfold"
+    grouped_k_folds: 5
+
+  pvt_lapse:
+    target_col: "pvt_has_lapse"
+    target_scope: "window_level_objective"
+    task_type: "binary_classification"
+    labels: [0, 1]
+    class_names:
+      0: "No Lapse (RT < 500 ms)"
+      1: "Lapse (RT >= 500 ms)"
+    drop_na_target: true
+    primary_cv: "loso"
+    secondary_cv: "grouped_kfold"
+    grouped_k_folds: 5
+
+  pvt_mean_rt_ms:
+    target_col: "pvt_mean_rt_ms"
+    target_scope: "window_level_objective"
+    task_type: "regression"
+    labels: []
+    drop_na_target: true
+    primary_cv: "loso"
+    secondary_cv: "grouped_kfold"
+    grouped_k_folds: 5
+
+  pvt_lapse_rate:
+    target_col: "pvt_lapse_rate"
+    target_scope: "window_level_objective"
+    task_type: "regression"
+    labels: []
+    drop_na_target: true
+    primary_cv: "loso"
+    secondary_cv: "grouped_kfold"
+    grouped_k_folds: 5
+
+evaluation:
+  zero_division: 0
+  random_state: 42
