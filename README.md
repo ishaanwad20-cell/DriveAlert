@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Modules 2–7 Complete (Host-Based Real-Time & Decision Engine Replay-Verified)**  
-> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), Inference Interface (`src/inference/`), Real-Time Multimodal Integration (`src/realtime/`), and Decision & Alert Management (`src/decision/`) are implemented and tested.  
-> **Not yet implemented:** Module 8 ESP32 hardware integration (OLED, buzzer, vibration motor) and backend fleet dashboard.
+> **Current Development Status:** **Modules 2–8 Software Preparation Complete (Physical Hardware Assembly Pending)**  
+> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), ML Experiments & Inference (`src/ml/`, `src/inference/`), Real-Time Integration (`src/realtime/`), Decision & Alert Engine (`src/decision/`), and Embedded Protocol, HAL Scaffold & Simulator (`src/embedded/`, `firmware/drivealert/`) are implemented and verified.  
+> **Pending Physical Hardware:** Confirmation of exact ESP32-CAM board variant/GPIO pinout, breadboard electrical checks, physical AD8232 validation, and Module 9 fleet backend.
 
 ---
 
@@ -250,4 +250,6 @@ python -m unittest discover -s tests -v
   - Concurrent `CameraWorker` (`src/vision/`) + `ECGWorker` (`src/ecg/` serial & EDF/CSV replay adapters), monotonic `60 s`/`10 s` rolling buffers, Module 4 feature-compatible `WindowBuilder`, Module 5.4 `RealtimeInferenceEngine`, and optional OpenCV telemetry dashboard (`src/realtime/`, `configs/realtime.yaml`, [Module 6 Architecture](docs/module6_realtime_integration.md)).
 - **Module 7 — Multimodal Fusion, Fatigue Decision Engine & Alert Management:** **Complete (Replay-Verified)**
   - Isolated quality gate (`QualityGate`), task- and margin-preserving `EvidenceFusion`, timestamp-aware EMA/hysteresis `TemporalFilter`, hardware-agnostic `AlertManager` (`INFO`/`WARNING`/`HIGH_PRIORITY`/`SYSTEM` + `HardwareAlertCue`), JSONL `DecisionEventLogger`, and Module 6 callback integration (`src/decision/`, `configs/decision.yaml`, [Module 7 Architecture](docs/module7_decision_engine.md)).
-- **Next Planned Modules:** Module 8 ESP32/AD8232 embedded alerting integration and backend monitoring platform.
+- **Module 8 — Embedded Deployment & Hardware Integration Preparation:** **Software & Simulator Complete (Physical Hardware Pending)**
+  - Board-agnostic C++ HAL scaffold (`firmware/drivealert/`, zero guessed GPIOs), `v=1` JSON serial protocol compatible with Module 6 `SerialECGAdapter`, `AlertBridge`, bidirectional `EmbeddedDeviceClient` / `EmbeddedDeviceManager`, and host-side `SimulatedEmbeddedDevice` (`src/embedded/`, `configs/embedded.yaml`, [Module 8 Architecture](docs/module8_embedded_architecture.md)). Physical ESP32-CAM board verification, wiring, and AD8232 bench tests remain pending.
+- **Next Planned Modules:** Physical hardware bring-up (once ESP32-CAM variant is confirmed) and Module 9 fleet monitoring backend.

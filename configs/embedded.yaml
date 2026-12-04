@@ -1,0 +1,46 @@
+# DriveAlert Module 8: Embedded Device Integration & Host Simulator Configuration
+# NOTE: Board variant and GPIO pin assignments remain UNCONFIRMED until hardware check.
+
+board:
+  model: "UNCONFIRMED_ESP32_CAM_PLUS_BASE"
+  gpio_confirmed: false
+  adc_resolution_bits: 12        # Typical 12-bit default (0-4095); verify against actual MCU board
+  adc_vref_volts: null           # Keep null until reference voltage & attenuation are measured
+
+serial:
+  mode: "simulator"              # "serial" (physical device) or "simulator" (host-side simulator)
+  port: null                     # Must be configured explicitly when mode == "serial"
+  baud_rate: 115200
+  read_timeout_sec: 0.2
+  reconnect_interval_sec: 2.0
+  heartbeat_timeout_sec: 5.0
+  max_consecutive_errors: 10
+
+ecg_stream:
+  protocol_version: 1
+  device_id: "drivealert-node-01"
+  sampling_rate_hz: 250.0        # Configurable sampling rate (>= 200 Hz recommended for 0.5-40 Hz ECG)
+  chunk_size_samples: 32
+  adc_zero_offset: 2048.0        # Expected midpoint count before explicit voltage calibration
+  adc_scale_to_mv: null          # Null => uncalibrated ADC counts; set mV/count only after calibration
+  adc_min_valid: 0.0
+  adc_max_valid: 4095.0
+
+alerts:
+  max_vibration_ms: 800          # Bounded haptic pulse duration (never continuous)
+  vibration_cooldown_ms: 1500
+  max_buzzer_ms: 500
+  repeat_cap: 3
+  comms_loss_safe_off_sec: 5.0   # Outputs forced OFF on host/device serial loss
+  ack_timeout_sec: 10.0
+
+simulator:
+  device_id: "sim-esp32-01"
+  heart_rate_bpm: 72.0
+  sampling_rate_hz: 250.0
+  adc_zero_offset: 2048.0
+  adc_amplitude_counts: 700.0
+  battery_supported: true
+  initial_battery_pct: 88.0
+  initial_battery_voltage_v: 3.98
+  is_charging: false
