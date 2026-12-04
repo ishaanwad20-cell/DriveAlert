@@ -54,7 +54,11 @@ htmlcov/
 *.tmp
 *.temp
 *.log
+*.db
+*.sqlite
+*.sqlite3
 logs/
+data/backend/*
 
 # Large datasets and raw sensor/video files
 data/raw/*

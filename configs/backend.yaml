@@ -1,0 +1,27 @@
+# DriveAlert Module 9: Centralized Fleet Backend Configuration
+# NOTE: Never store credentials or secrets in YAML. Set DRIVEALERT_DATABASE_URL or
+# DRIVEALERT_MANAGER_TOKEN via environment variables when deploying.
+
+server:
+  host: "127.0.0.1"
+  port: 8000
+  cors_origins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  manager_token_env_var: "DRIVEALERT_MANAGER_TOKEN"
+
+database:
+  # Default SQLite prototype DB (gitignored); override via DRIVEALERT_DATABASE_URL for PostgreSQL
+  url: "sqlite:///./data/backend/drivealert_fleet.db"
+  echo: false
+  pool_pre_ping: true
+
+websocket:
+  heartbeat_interval_sec: 20.0
+  stale_connection_sec: 65.0
+  client_send_timeout_sec: 2.0
+  max_pending_events: 100
+
+monitoring:
+  default_page_size: 50
+  max_page_size: 200

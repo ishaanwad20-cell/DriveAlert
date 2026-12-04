@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Modules 2–8 Software Preparation Complete (Physical Hardware Assembly Pending)**  
-> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), ML Experiments & Inference (`src/ml/`, `src/inference/`), Real-Time Integration (`src/realtime/`), Decision & Alert Engine (`src/decision/`), and Embedded Protocol, HAL Scaffold & Simulator (`src/embedded/`, `firmware/drivealert/`) are implemented and verified.  
-> **Pending Physical Hardware:** Confirmation of exact ESP32-CAM board variant/GPIO pinout, breadboard electrical checks, physical AD8232 validation, and Module 9 fleet backend.
+> **Current Development Status:** **Modules 2–9 Software Complete (Physical Hardware Assembly Pending)**  
+> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), ML Experiments & Inference (`src/ml/`, `src/inference/`), Real-Time Integration (`src/realtime/`), Decision & Alert Engine (`src/decision/`), Embedded Protocol, HAL Scaffold & Simulator (`src/embedded/`, `firmware/drivealert/`), and Centralized Fleet Backend & Real-Time WebSocket Service (`src/backend/`) are implemented and verified.  
+> **Pending Physical Hardware & UI Modules:** Confirmation of exact ESP32-CAM board variant/GPIO pinout, physical AD8232 hardware validation, and future frontend dashboard / dispatch modules (Modules 10–11).
 
 ---
 
@@ -252,4 +252,6 @@ python -m unittest discover -s tests -v
   - Isolated quality gate (`QualityGate`), task- and margin-preserving `EvidenceFusion`, timestamp-aware EMA/hysteresis `TemporalFilter`, hardware-agnostic `AlertManager` (`INFO`/`WARNING`/`HIGH_PRIORITY`/`SYSTEM` + `HardwareAlertCue`), JSONL `DecisionEventLogger`, and Module 6 callback integration (`src/decision/`, `configs/decision.yaml`, [Module 7 Architecture](docs/module7_decision_engine.md)).
 - **Module 8 — Embedded Deployment & Hardware Integration Preparation:** **Software & Simulator Complete (Physical Hardware Pending)**
   - Board-agnostic C++ HAL scaffold (`firmware/drivealert/`, zero guessed GPIOs), `v=1` JSON serial protocol compatible with Module 6 `SerialECGAdapter`, `AlertBridge`, bidirectional `EmbeddedDeviceClient` / `EmbeddedDeviceManager`, and host-side `SimulatedEmbeddedDevice` (`src/embedded/`, `configs/embedded.yaml`, [Module 8 Architecture](docs/module8_embedded_architecture.md)). Physical ESP32-CAM board verification, wiring, and AD8232 bench tests remain pending.
-- **Next Planned Modules:** Physical hardware bring-up (once ESP32-CAM variant is confirmed) and Module 9 fleet monitoring backend.
+- **Module 9 — Centralized Fleet Backend & Real-Time Communication:** **Complete & Verified**
+  - FastAPI REST API + SQLAlchemy ORM (`drivers`, `devices`, `monitoring_sessions`, `monitoring_events`, `alerts`), `/ws/fleet` multi-client WebSocket broadcaster, manager-authorized alert acknowledge/resolve workflow, non-blocking Module 6/7/8 integration adapters, and multi-device fleet simulator (`src/backend/`, `configs/backend.yaml`, [Module 9 Fleet Backend](docs/module9_fleet_backend.md)).
+- **Next Planned Modules:** Physical hardware bring-up (once ESP32-CAM variant is confirmed) and future fleet dashboard/dispatch modules.

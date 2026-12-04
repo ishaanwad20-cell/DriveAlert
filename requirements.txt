@@ -16,3 +16,10 @@ mediapipe
 
 # Module 3: ECG & HRV Signal Processing
 pyedflib
+
+# Module 9: Centralized Fleet Backend
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+httpx
