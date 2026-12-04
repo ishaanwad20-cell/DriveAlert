@@ -1,0 +1,50 @@
+# DriveAlert Module 7: Multimodal Fusion, Fatigue Decision Engine, and Alert Configuration
+# NOTE: All thresholds below are experimental prototype defaults based on DROZY (14 subjects).
+# They are NOT clinically or automotively validated safety thresholds.
+
+quality_gate:
+  min_face_detection_pct: 70.0     # Consistent with Module 4 & Module 6 quality gates
+  min_valid_rr_count: 20           # Consistent with Module 4 & Module 6 quality gates
+  min_ecg_coverage_pct: 70.0
+  max_ecg_rejected_rr_ratio: 0.40
+  max_prediction_age_sec: 15.0     # Reject stale predictions older than 15 seconds
+  allow_limited_single_modality: true
+  require_valid_features: true
+
+fusion:
+  degraded_modality_weight: 0.65   # Weight discount when a modality is DEGRADED vs GOOD (1.0)
+  vision_late_fusion_weight: 0.55  # Quality-weighted contribution prior for late-fusion vision branch
+  ecg_late_fusion_weight: 0.45     # Quality-weighted contribution prior for late-fusion ECG branch
+  concordance_boost: 0.05          # Bounded boost when independent late-fusion heads agree positively
+
+temporal_filter:
+  # Probability-mode experimental cutoffs (used when calibrated/logistic probabilities are present)
+  ema_alpha: 0.45
+  suspect_prob_threshold: 0.50
+  high_prob_threshold: 0.70
+  recovery_prob_threshold: 0.40    # Hysteresis band [0.40, 0.50] prevents rapid state oscillation
+
+  # Margin-mode experimental cutoffs (used strictly for kss_multimodal_rbf_svc uncalibrated margins)
+  suspect_margin_threshold: 0.0
+  high_margin_threshold: 0.50
+  recovery_margin_threshold: -0.25
+
+  # Persistence & gap tolerance (window steps, default 10s each, timestamp-driven)
+  min_consecutive_suspect: 2       # Isolated single-window anomaly will NOT raise FATIGUE_SUSPECTED
+  min_consecutive_high: 3          # Require >= 3 persistent high windows for HIGH_PRIORITY_REVIEW
+  min_consecutive_recovery: 2      # Require >= 2 consecutive below-recovery windows to clear state
+  max_gap_sec: 35.0                # Reset temporal streak if gap between valid windows exceeds 35s
+  duplicate_timestamp_eps_sec: 1.0e-6
+
+alert_manager:
+  cooldown_sec: 60.0               # Suppress duplicate alerts of same/lower level during cooldown
+  escalation_consecutive_high: 3   # Escalate WARNING -> HIGH_PRIORITY on persistent high evidence
+  escalation_age_sec: 20.0         # Allow time-based escalation if WARNING persists unacknowledged
+  system_alert_after_failures: 2   # Emit SYSTEM alert after >= 2 consecutive missing/error cycles
+  auto_resolve_on_recovery: true
+
+logging:
+  enabled: true
+  output_jsonl_path: "results/predictions/module7_events.jsonl"
+  log_insufficient_events: true
+  session_prefix: "drivealert-m7"

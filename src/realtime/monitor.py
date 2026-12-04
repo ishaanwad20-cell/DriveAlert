@@ -66,8 +66,13 @@ def _draw_sparkline(
 class RealtimeMonitor:
     """Renders real-time camera, ECG/HRV traces, quality, and Module 5.4 prediction dashboard."""
 
-    def __init__(self, pipeline: RealtimePipeline) -> None:
+    def __init__(
+        self,
+        pipeline: RealtimePipeline,
+        decision_engine: Optional[object] = None,
+    ) -> None:
         self.pipeline = pipeline
+        self.decision_engine = decision_engine
         self.visualizer = VisionVisualizer(pipeline.vision_cfg)
 
     def render_dashboard_frame(
@@ -160,6 +165,42 @@ class RealtimeMonitor:
         else:
             y += 6
 
+        dec_summary = None
+        if self.decision_engine is not None and hasattr(self.decision_engine, "get_monitor_summary"):
+            dec_summary = self.decision_engine.get_monitor_summary()
+
+        if dec_summary is not None:
+            lvl = str(dec_summary.get("alert_level", "INFO"))
+            lvl_color = (
+                (60, 75, 240)
+                if lvl == "HIGH_PRIORITY"
+                else ((0, 195, 255) if lvl in ("WARNING", "SYSTEM") else (70, 220, 100))
+            )
+            mods_txt = "+".join(dec_summary.get("contributing_modalities", [])) or "none"
+            _put(
+                f"Decision: {dec_summary['decision_state']} ({dec_summary['time_in_current_state_sec']:.0f}s)",
+                lvl_color,
+                scale=0.45,
+                step=18,
+            )
+            _put(
+                f"Alert: {lvl} [{dec_summary['acknowledgement_status']}] | Mods: {mods_txt}",
+                lvl_color,
+                scale=0.42,
+                step=17,
+            )
+            _put(
+                f"Last Alert: {str(dec_summary.get('last_alert_explanation', 'n/a'))[:54]}",
+                (190, 190, 200),
+                scale=0.39,
+                step=18,
+            )
+            spark_y = max(y, 290)
+            ear_h, ecg_h, ecg_gap = 96, 102, 106
+        else:
+            spark_y = max(y, 260)
+            ear_h, ecg_h, ecg_gap = 115, 125, 128
+
         # EAR sparkline from rolling vision observations
         recent_vis = self.pipeline.vision_buffer.get_recent(max_count=180)
         ear_trace = np.array(
@@ -169,8 +210,8 @@ class RealtimeMonitor:
         _draw_sparkline(
             canvas,
             ear_trace,
-            origin=(x0, max(y, 260)),
-            size=(side_w - 32, 115),
+            origin=(x0, spark_y),
+            size=(side_w - 32, ear_h),
             color=(235, 200, 50),
             label="EAR Trend (recent frames)",
             y_bounds=(0.05, 0.45),
@@ -186,8 +227,8 @@ class RealtimeMonitor:
         _draw_sparkline(
             canvas,
             ecg_vals,
-            origin=(x0, max(y, 260) + 128),
-            size=(side_w - 32, 125),
+            origin=(x0, spark_y + ecg_gap),
+            size=(side_w - 32, ecg_h),
             color=(70, 220, 100),
             label=f"ECG Waveform (last {self.pipeline.rt_cfg.display.ecg_trace_seconds:.0f}s)",
         )

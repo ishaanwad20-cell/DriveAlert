@@ -2,9 +2,9 @@
 
 **Low-Cost Multimodal Driver Drowsiness Monitoring Prototype**
 
-> **Current Development Status:** **Modules 2–6 Complete (Host-Based Real-Time Integration Verified via Replay)**  
-> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), Inference Interface (`src/inference/`), and Real-Time Multimodal Integration (`src/realtime/`) are implemented and tested.  
-> **Not yet implemented:** Module 7 temporal alert/decision controller and ESP32 hardware integration.
+> **Current Development Status:** **Modules 2–7 Complete (Host-Based Real-Time & Decision Engine Replay-Verified)**  
+> Computer Vision (`src/vision/`), ECG/HRV (`src/ecg/`), Synchronized Dataset Preparation (`src/data/`), Leakage-Safe ML Experiments & Final Model Export (`src/ml/`), Inference Interface (`src/inference/`), Real-Time Multimodal Integration (`src/realtime/`), and Decision & Alert Management (`src/decision/`) are implemented and tested.  
+> **Not yet implemented:** Module 8 ESP32 hardware integration (OLED, buzzer, vibration motor) and backend fleet dashboard.
 
 ---
 
@@ -248,4 +248,6 @@ python -m unittest discover -s tests -v
   - Leakage-safe LOSO/GroupedKFold pipeline (`src/ml/`), Module 5.2 baseline & Module 5.3 advanced fusion/calibration/normalization/selection/regression experiments ([Module 5 Plan](docs/module5_plan.md)), and Module 5.4 model export + SHA-256 verified `src/inference/` API ([Model Export & Feature Contract](docs/module5_4_model_export.md)).
 - **Module 6 — Real-Time Multimodal Integration:** **Complete (Replay-Verified)**
   - Concurrent `CameraWorker` (`src/vision/`) + `ECGWorker` (`src/ecg/` serial & EDF/CSV replay adapters), monotonic `60 s`/`10 s` rolling buffers, Module 4 feature-compatible `WindowBuilder`, Module 5.4 `RealtimeInferenceEngine`, and optional OpenCV telemetry dashboard (`src/realtime/`, `configs/realtime.yaml`, [Module 6 Architecture](docs/module6_realtime_integration.md)).
-- **Next Planned Modules:** Module 7 temporal alert decision layer and ESP32/AD8232 hardware integration.
+- **Module 7 — Multimodal Fusion, Fatigue Decision Engine & Alert Management:** **Complete (Replay-Verified)**
+  - Isolated quality gate (`QualityGate`), task- and margin-preserving `EvidenceFusion`, timestamp-aware EMA/hysteresis `TemporalFilter`, hardware-agnostic `AlertManager` (`INFO`/`WARNING`/`HIGH_PRIORITY`/`SYSTEM` + `HardwareAlertCue`), JSONL `DecisionEventLogger`, and Module 6 callback integration (`src/decision/`, `configs/decision.yaml`, [Module 7 Architecture](docs/module7_decision_engine.md)).
+- **Next Planned Modules:** Module 8 ESP32/AD8232 embedded alerting integration and backend monitoring platform.
