@@ -291,3 +291,222 @@ class Alert(Base):
     event: Mapped[MonitoringEvent] = relationship(
         "MonitoringEvent", back_populates="alert"
     )
+
+
+class DriverOperationalProfile(Base):
+    """Additive operational profile (employment status & qualifications) for a driver."""
+
+    __tablename__ = "driver_operational_profiles"
+
+    driver_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("drivers.driver_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    employment_status: Mapped[str] = mapped_column(
+        String(32), default="ACTIVE", nullable=False, index=True
+    )
+    qualifications_json: Mapped[List[str]] = mapped_column(
+        JSON, default=lambda: ["STANDARD"], nullable=False
+    )
+    home_base: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+
+class Shift(Base):
+    """Scheduled fleet operating shift with break schedule and staffing target."""
+
+    __tablename__ = "shifts"
+    __table_args__ = (
+        Index("ix_shifts_status_window", "status", "start_time", "end_time"),
+    )
+
+    shift_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    shift_name: Mapped[str] = mapped_column(String(140), nullable=False)
+    start_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    end_time: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), default="SCHEDULED", nullable=False, index=True
+    )
+    required_drivers: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    vehicle_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    required_qualification: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True
+    )
+    break_schedule: Mapped[List[Dict[str, Any]]] = mapped_column(
+        JSON, default=list, nullable=False
+    )
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    assignments: Mapped[List["ShiftAssignment"]] = relationship(
+        "ShiftAssignment", back_populates="shift", cascade="all, delete-orphan"
+    )
+
+
+class ShiftAssignment(Base):
+    """Tracks driver-to-shift assignment and actual check-in/check-out attendance."""
+
+    __tablename__ = "shift_assignments"
+    __table_args__ = (
+        Index("ix_shift_assignments_driver_status", "driver_id", "assignment_status"),
+        Index("ix_shift_assignments_shift_driver", "shift_id", "driver_id"),
+    )
+
+    assignment_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    shift_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("shifts.shift_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    driver_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("drivers.driver_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    assignment_status: Mapped[str] = mapped_column(
+        String(32), default="ASSIGNED", nullable=False, index=True
+    )
+    assigned_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    checked_in_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    checked_out_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    assigned_by: Mapped[Optional[str]] = mapped_column(String(96), nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    shift: Mapped[Shift] = relationship("Shift", back_populates="assignments")
+    driver: Mapped[Driver] = relationship("Driver")
+
+
+class DispatchRequest(Base):
+    """Manager-created route/trip dispatch request needing an assigned driver."""
+
+    __tablename__ = "dispatch_requests"
+    __table_args__ = (
+        Index("ix_dispatch_requests_status_start", "status", "scheduled_start"),
+    )
+
+    request_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    title: Mapped[str] = mapped_column(String(160), nullable=False)
+    route_description: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    vehicle_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    required_qualification: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True
+    )
+    scheduled_start: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    scheduled_end: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, index=True
+    )
+    priority: Mapped[str] = mapped_column(
+        String(24), default="NORMAL", nullable=False, index=True
+    )
+    status: Mapped[str] = mapped_column(
+        String(32), default="OPEN", nullable=False, index=True
+    )
+    assigned_driver_id: Mapped[Optional[str]] = mapped_column(
+        String(64),
+        ForeignKey("drivers.driver_id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    assigned_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    created_by: Mapped[Optional[str]] = mapped_column(String(96), nullable=True)
+    idempotency_key: Mapped[Optional[str]] = mapped_column(
+        String(96), unique=True, nullable=True
+    )
+    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
+    )
+
+    assignments: Mapped[List["DispatchAssignment"]] = relationship(
+        "DispatchAssignment", back_populates="request", cascade="all, delete-orphan"
+    )
+
+
+class DispatchAssignment(Base):
+    """Immutable audit log of manager-confirmed dispatch assignments and overrides."""
+
+    __tablename__ = "dispatch_assignments"
+    __table_args__ = (
+        Index("ix_dispatch_assignments_driver_status", "driver_id", "status"),
+        Index("ix_dispatch_assignments_req_status", "request_id", "status"),
+    )
+
+    dispatch_assignment_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    request_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("dispatch_requests.request_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    driver_id: Mapped[str] = mapped_column(
+        String(64),
+        ForeignKey("drivers.driver_id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    decision_type: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
+    status: Mapped[str] = mapped_column(
+        String(32), default="ACTIVE", nullable=False, index=True
+    )
+    recommended_rank: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    recommendation_score: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    was_top_recommendation: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    override_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    safety_review_acknowledged: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False
+    )
+    explanation_summary: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    factor_breakdown: Mapped[Dict[str, Any]] = mapped_column(
+        JSON, default=dict, nullable=False
+    )
+    decided_by: Mapped[str] = mapped_column(String(96), nullable=False)
+    decided_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False, index=True
+    )
+    idempotency_key: Mapped[Optional[str]] = mapped_column(
+        String(96), unique=True, nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utc_now, nullable=False
+    )
+
+    request: Mapped[DispatchRequest] = relationship(
+        "DispatchRequest", back_populates="assignments"
+    )
+    driver: Mapped[Driver] = relationship("Driver")

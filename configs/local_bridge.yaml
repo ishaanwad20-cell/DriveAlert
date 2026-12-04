@@ -1,0 +1,32 @@
+# DriveAlert Module 10.5: Local Browser Camera-to-Module-6 Bridge Configuration
+# SECURITY: Bridge must bind strictly to loopback (127.0.0.1). Never store secrets here;
+# a short-lived pairing token is generated randomly at startup.
+
+server:
+  host: "127.0.0.1"
+  port: 8765
+  path: "/ws/camera"
+  allowed_origins:
+    - "http://127.0.0.1:5173"
+    - "http://localhost:5173"
+  max_connections: 1
+  auth_timeout_sec: 5.0
+  inactivity_timeout_sec: 15.0
+
+pairing:
+  token_ttl_sec: 300.0
+
+stream:
+  max_width: 1280
+  max_height: 720
+  max_payload_bytes: 1048576   # 1 MB ceiling per JPEG frame packet
+  target_fps: 10.0
+  queue_maxsize: 5
+  frame_read_timeout_sec: 3.0
+  stale_frame_age_sec: 2.0
+
+pipeline:
+  realtime_config_path: "configs/realtime.yaml"
+  decision_config_path: "configs/decision.yaml"
+  ecg_enabled: false           # Preserve honest modality separation unless ECG adapter attached
+  backend_base_url: "http://127.0.0.1:8000"

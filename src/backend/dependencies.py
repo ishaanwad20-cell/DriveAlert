@@ -14,9 +14,12 @@ from src.backend.database import session_scope
 from src.backend.services import (
     AlertService,
     DeviceService,
+    DispatchService,
+    DriverAvailabilityService,
     DriverService,
     FleetWebSocketManager,
     MonitoringService,
+    ShiftService,
 )
 
 
@@ -58,6 +61,31 @@ def get_alert_service(
     ws_manager: FleetWebSocketManager = Depends(get_ws_manager),
 ) -> AlertService:
     return AlertService(ws_manager=ws_manager)
+
+
+def get_shift_service(
+    config: BackendConfig = Depends(get_backend_config),
+    ws_manager: FleetWebSocketManager = Depends(get_ws_manager),
+) -> ShiftService:
+    return ShiftService(ws_manager=ws_manager, policy=config.dispatch_policy)
+
+
+def get_availability_service(
+    config: BackendConfig = Depends(get_backend_config),
+) -> DriverAvailabilityService:
+    return DriverAvailabilityService(policy=config.dispatch_policy)
+
+
+def get_dispatch_service(
+    config: BackendConfig = Depends(get_backend_config),
+    ws_manager: FleetWebSocketManager = Depends(get_ws_manager),
+) -> DispatchService:
+    avail = DriverAvailabilityService(policy=config.dispatch_policy)
+    return DispatchService(
+        ws_manager=ws_manager,
+        policy=config.dispatch_policy,
+        availability_service=avail,
+    )
 
 
 def require_manager_authorization(

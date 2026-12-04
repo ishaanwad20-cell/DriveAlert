@@ -14,11 +14,14 @@ from fastapi.responses import JSONResponse
 from src.backend import models as _models  # noqa: F401
 from src.backend.api import (
     alerts,
+    availability,
     devices,
+    dispatch,
     drivers,
     health,
     monitoring,
     sessions,
+    shifts,
     websocket,
 )
 from src.backend.config import BackendConfig, load_backend_config
@@ -107,6 +110,9 @@ def create_app(config: Optional[BackendConfig] = None) -> FastAPI:
     application.include_router(sessions.router)
     application.include_router(monitoring.router)
     application.include_router(alerts.router)
+    application.include_router(shifts.router)
+    application.include_router(availability.router)
+    application.include_router(dispatch.router)
     application.include_router(websocket.router)
 
     return application

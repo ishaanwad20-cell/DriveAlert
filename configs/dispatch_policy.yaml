@@ -1,0 +1,25 @@
+# DriveAlert Module 11: Shift Management & Intelligent Dispatch Policy
+# NOTE: These defaults are PROTOTYPE OPERATIONAL POLICY SETTINGS ONLY and are
+# NOT legally certified Hours-of-Service (HOS) or labor compliance regulations.
+# Adjust parameters explicitly to match local operational rules.
+
+policy_label: "PROTOTYPE OPERATIONAL POLICY (NOT LEGAL HOS REGULATION)"
+
+shift_rules:
+  min_rest_between_shifts_minutes: 480    # 8 hours configurable prototype rest policy
+  max_shift_duration_minutes: 720         # 12 hours configurable max single shift
+  check_in_grace_minutes: 15              # Grace window after shift start before missing check-in flag
+  block_on_insufficient_rest: true        # Exclude rest-violating drivers from auto-eligibility
+
+monitoring_rules:
+  monitoring_freshness_window_sec: 300    # 5 minutes monitoring recency threshold
+  device_disconnected_penalizes_only_readiness: true  # Never marks driver fatigued solely from offline device
+  require_manager_safety_review_ack: true # Unresolved HIGH_PRIORITY/WARNING alerts require manager review ack
+
+dispatch_scoring_weights:
+  shift_availability: 25.0
+  rest_compliance: 20.0
+  workload_balance: 15.0
+  device_health: 15.0
+  assignment_history: 15.0
+  safety_review: 10.0

@@ -49,13 +49,21 @@ class RealtimePipeline:
         self.ecg_cfg = load_ecg_config(self.rt_cfg.references.ecg_config)
         self.ml_cfg = load_ml_config(self.rt_cfg.references.ml_config)
 
-        self.vision_buffer = VisionRollingBuffer(
-            retention_sec=self.rt_cfg.windowing.vision_buffer_sec,
-            max_entries=self.rt_cfg.windowing.vision_max_entries,
+        self.vision_buffer = (
+            camera_worker.buffer
+            if camera_worker is not None and getattr(camera_worker, "buffer", None) is not None
+            else VisionRollingBuffer(
+                retention_sec=self.rt_cfg.windowing.vision_buffer_sec,
+                max_entries=self.rt_cfg.windowing.vision_max_entries,
+            )
         )
-        self.ecg_buffer = ECGRollingBuffer(
-            retention_sec=self.rt_cfg.windowing.ecg_buffer_sec,
-            max_samples=self.rt_cfg.windowing.ecg_max_samples,
+        self.ecg_buffer = (
+            ecg_worker.buffer
+            if ecg_worker is not None and getattr(ecg_worker, "buffer", None) is not None
+            else ECGRollingBuffer(
+                retention_sec=self.rt_cfg.windowing.ecg_buffer_sec,
+                max_samples=self.rt_cfg.windowing.ecg_max_samples,
+            )
         )
 
         self.camera_worker = camera_worker or CameraWorker(

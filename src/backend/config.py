@@ -48,13 +48,114 @@ class MonitoringAPIConfig:
 
 
 @dataclass
+class DispatchScoringWeights:
+    """Transparent rule-based weights summing to 100.0 points."""
+
+    shift_availability: float = 25.0
+    rest_compliance: float = 20.0
+    workload_balance: float = 15.0
+    device_health: float = 15.0
+    assignment_history: float = 15.0
+    safety_review: float = 10.0
+
+    def total_weight(self) -> float:
+        return (
+            self.shift_availability
+            + self.rest_compliance
+            + self.workload_balance
+            + self.device_health
+            + self.assignment_history
+            + self.safety_review
+        )
+
+
+@dataclass
+class DispatchPolicyConfig:
+    """Configurable Module 11 prototype operational policy (not legal HOS)."""
+
+    policy_label: str = "PROTOTYPE OPERATIONAL POLICY (NOT LEGAL HOS REGULATION)"
+    min_rest_between_shifts_minutes: int = 480
+    max_shift_duration_minutes: int = 720
+    check_in_grace_minutes: int = 15
+    block_on_insufficient_rest: bool = True
+    monitoring_freshness_window_sec: int = 300
+    device_disconnected_penalizes_only_readiness: bool = True
+    require_manager_safety_review_ack: bool = True
+    scoring_weights: DispatchScoringWeights = field(
+        default_factory=DispatchScoringWeights
+    )
+
+
+def load_dispatch_policy_config(
+    config_path: Union[str, Path] = "configs/dispatch_policy.yaml",
+) -> DispatchPolicyConfig:
+    """Load Module 11 dispatch & shift policy YAML, falling back cleanly to prototype defaults."""
+    path = Path(config_path)
+    if not path.exists():
+        return DispatchPolicyConfig()
+
+    with path.open("r", encoding="utf-8") as handle:
+        raw = yaml.safe_load(handle) or {}
+
+    shift_rules = raw.get("shift_rules", {})
+    mon_rules = raw.get("monitoring_rules", {})
+    weights_raw = raw.get("dispatch_scoring_weights", {})
+
+    weights = DispatchScoringWeights(
+        shift_availability=float(weights_raw.get("shift_availability", 25.0)),
+        rest_compliance=float(weights_raw.get("rest_compliance", 20.0)),
+        workload_balance=float(weights_raw.get("workload_balance", 15.0)),
+        device_health=float(weights_raw.get("device_health", 15.0)),
+        assignment_history=float(weights_raw.get("assignment_history", 15.0)),
+        safety_review=float(weights_raw.get("safety_review", 10.0)),
+    )
+    if weights.total_weight() <= 0.0:
+        raise ValueError("dispatch_scoring_weights must sum to a positive total.")
+
+    cfg = DispatchPolicyConfig(
+        policy_label=str(
+            raw.get(
+                "policy_label",
+                "PROTOTYPE OPERATIONAL POLICY (NOT LEGAL HOS REGULATION)",
+            )
+        ),
+        min_rest_between_shifts_minutes=max(
+            0, int(shift_rules.get("min_rest_between_shifts_minutes", 480))
+        ),
+        max_shift_duration_minutes=max(
+            30, int(shift_rules.get("max_shift_duration_minutes", 720))
+        ),
+        check_in_grace_minutes=max(
+            0, int(shift_rules.get("check_in_grace_minutes", 15))
+        ),
+        block_on_insufficient_rest=bool(
+            shift_rules.get("block_on_insufficient_rest", True)
+        ),
+        monitoring_freshness_window_sec=max(
+            10, int(mon_rules.get("monitoring_freshness_window_sec", 300))
+        ),
+        device_disconnected_penalizes_only_readiness=bool(
+            mon_rules.get("device_disconnected_penalizes_only_readiness", True)
+        ),
+        require_manager_safety_review_ack=bool(
+            mon_rules.get("require_manager_safety_review_ack", True)
+        ),
+        scoring_weights=weights,
+    )
+    return cfg
+
+
+@dataclass
 class BackendConfig:
-    """Top-level Module 9 backend configuration."""
+    """Top-level Module 9/11 backend configuration."""
 
     server: ServerConfig = field(default_factory=ServerConfig)
     database: DatabaseConfig = field(default_factory=DatabaseConfig)
     websocket: WebSocketConfig = field(default_factory=WebSocketConfig)
     monitoring: MonitoringAPIConfig = field(default_factory=MonitoringAPIConfig)
+    dispatch_policy: DispatchPolicyConfig = field(
+        default_factory=DispatchPolicyConfig
+    )
 
 
 def load_backend_config(config_path: Union[str, Path] = "configs/backend.yaml") -> BackendConfig:
@@ -96,6 +197,9 @@ def load_backend_config(config_path: Union[str, Path] = "configs/backend.yaml") 
         monitoring=MonitoringAPIConfig(
             default_page_size=int(mon.get("default_page_size", 50)),
             max_page_size=int(mon.get("max_page_size", 200)),
+        ),
+        dispatch_policy=load_dispatch_policy_config(
+            path.parent / "dispatch_policy.yaml"
         ),
     )
     if cfg.monitoring.default_page_size < 1 or cfg.monitoring.max_page_size < cfg.monitoring.default_page_size:
