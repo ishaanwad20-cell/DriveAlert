@@ -2,11 +2,16 @@ import {
   Activity,
   AlertTriangle,
   Calendar,
+  CalendarClock,
+  ClipboardList,
+  Coffee,
   Cpu,
   Info,
   Radio,
   RefreshCw,
+  ShieldAlert,
   ShieldCheck,
+  UserCheck,
   Users
 } from "lucide-react";
 
@@ -32,6 +37,8 @@ export function OverviewPage() {
     sessions,
     alerts,
     events,
+    shiftAnalytics,
+    dispatchAnalytics,
     kpis,
     chartSeries,
     activityFeed,
@@ -231,6 +238,123 @@ export function OverviewPage() {
           isDemo={isDemo}
           loading={alerts.loading}
           to="/events"
+        />
+      </section>
+
+      {/* Module 11 Shift & Dispatch Operations KPI Row */}
+      <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        <MetricCard
+          title="Active Shifts"
+          value={
+            isDemo
+              ? "N/A"
+              : (shiftAnalytics.data?.active_count ?? 0)
+          }
+          subtitle={
+            isDemo
+              ? "Demo fallback mode"
+              : `${shiftAnalytics.data?.scheduled_count ?? 0} scheduled · ${shiftAnalytics.data?.coverage_pct ?? 0}% coverage`
+          }
+          icon={CalendarClock}
+          accent="emerald"
+          isDemo={isDemo}
+          loading={shiftAnalytics.loading}
+          to="/shifts"
+        />
+
+        <MetricCard
+          title="Scheduled Drivers"
+          value={
+            isDemo
+              ? "N/A"
+              : (shiftAnalytics.data?.total_assigned_slots ?? 0)
+          }
+          subtitle={
+            isDemo
+              ? "Demo fallback mode"
+              : `${shiftAnalytics.data?.checked_in_active_count ?? 0} checked in · ${shiftAnalytics.data?.missed_check_in_count ?? 0} missed`
+          }
+          icon={Users}
+          accent="blue"
+          isDemo={isDemo}
+          loading={shiftAnalytics.loading}
+          to="/shifts"
+        />
+
+        <MetricCard
+          title="Available Drivers"
+          value={
+            isDemo
+              ? "N/A"
+              : (dispatchAnalytics.data?.available_drivers_count ?? 0)
+          }
+          subtitle={
+            isDemo
+              ? "Demo fallback mode"
+              : "Eligible under prototype rest/duty policy"
+          }
+          icon={UserCheck}
+          accent="cyan"
+          isDemo={isDemo}
+          loading={dispatchAnalytics.loading}
+          to="/dispatch"
+        />
+
+        <MetricCard
+          title="Drivers on Break"
+          value={
+            isDemo
+              ? "N/A"
+              : (shiftAnalytics.data?.drivers_on_break_count ?? 0)
+          }
+          subtitle="Active break windows or BREAK duty"
+          icon={Coffee}
+          accent="amber"
+          isDemo={isDemo}
+          loading={shiftAnalytics.loading}
+          to="/shifts"
+        />
+
+        <MetricCard
+          title="Unassigned Dispatch"
+          value={
+            isDemo
+              ? "N/A"
+              : (dispatchAnalytics.data?.open_requests_count ?? 0)
+          }
+          subtitle={
+            isDemo
+              ? "Demo fallback mode"
+              : `${dispatchAnalytics.data?.assigned_requests_count ?? 0} active assigned`
+          }
+          icon={ClipboardList}
+          accent={
+            (dispatchAnalytics.data?.open_requests_count ?? 0) > 0
+              ? "amber"
+              : "blue"
+          }
+          isDemo={isDemo}
+          loading={dispatchAnalytics.loading}
+          to="/dispatch"
+        />
+
+        <MetricCard
+          title="Pending Safety Reviews"
+          value={
+            isDemo
+              ? "N/A"
+              : (dispatchAnalytics.data?.pending_safety_reviews_count ?? 0)
+          }
+          subtitle="Require manager review before dispatch"
+          icon={ShieldAlert}
+          accent={
+            (dispatchAnalytics.data?.pending_safety_reviews_count ?? 0) > 0
+              ? "rose"
+              : "cyan"
+          }
+          isDemo={isDemo}
+          loading={dispatchAnalytics.loading}
+          to="/dispatch"
         />
       </section>
 

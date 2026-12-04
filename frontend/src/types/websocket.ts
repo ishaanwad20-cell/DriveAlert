@@ -1,9 +1,12 @@
 import type {
   AlertResponse,
   DeviceResponse,
+  DispatchAssignmentResponse,
+  DispatchRequestResponse,
   DriverResponse,
   MonitoringEventResponse,
-  SessionResponse
+  SessionResponse,
+  ShiftResponse
 } from "./api.ts";
 
 export type FleetWebSocketConnectionState =
@@ -23,6 +26,17 @@ export type KnownServerWebSocketEventType =
   | "alert_resolved"
   | "session_started"
   | "session_ended"
+  | "shift_created"
+  | "shift_updated"
+  | "shift_started"
+  | "shift_completed"
+  | "driver_checked_in"
+  | "driver_checked_out"
+  | "driver_assignment_changed"
+  | "dispatch_request_created"
+  | "dispatch_recommendation_generated"
+  | "dispatch_assignment_confirmed"
+  | "dispatch_assignment_overridden"
   | "heartbeat"
   | "pong";
 
@@ -64,6 +78,60 @@ export type ParsedFleetWebSocketMessage =
       data: AlertResponse;
     }
   | {
+      event_type:
+        | "shift_created"
+        | "shift_updated"
+        | "shift_started"
+        | "shift_completed";
+      timestamp: string;
+      data: ShiftResponse;
+    }
+  | {
+      event_type: "driver_checked_in" | "driver_checked_out";
+      timestamp: string;
+      data: {
+        shift_id: string;
+        driver_id: string;
+        checked_in_at?: string;
+        checked_out_at?: string;
+        shift?: ShiftResponse;
+      };
+    }
+  | {
+      event_type: "driver_assignment_changed";
+      timestamp: string;
+      data: {
+        action: string;
+        shift_id: string;
+        driver_id: string;
+        assignment_id: string;
+        shift?: ShiftResponse;
+      };
+    }
+  | {
+      event_type: "dispatch_request_created";
+      timestamp: string;
+      data: DispatchRequestResponse;
+    }
+  | {
+      event_type: "dispatch_recommendation_generated";
+      timestamp: string;
+      data: {
+        request_id: string;
+        eligible_count: number;
+        excluded_count: number;
+        top_driver_id: string | null;
+        generated_at: string;
+      };
+    }
+  | {
+      event_type:
+        | "dispatch_assignment_confirmed"
+        | "dispatch_assignment_overridden";
+      timestamp: string;
+      data: DispatchAssignmentResponse;
+    }
+  | {
       event_type: "heartbeat";
       timestamp: string;
       data: { connected_clients?: number };
@@ -84,6 +152,17 @@ const KNOWN_EVENT_TYPES = new Set<KnownServerWebSocketEventType>([
   "alert_resolved",
   "session_started",
   "session_ended",
+  "shift_created",
+  "shift_updated",
+  "shift_started",
+  "shift_completed",
+  "driver_checked_in",
+  "driver_checked_out",
+  "driver_assignment_changed",
+  "dispatch_request_created",
+  "dispatch_recommendation_generated",
+  "dispatch_assignment_confirmed",
+  "dispatch_assignment_overridden",
   "heartbeat",
   "pong"
 ]);
@@ -156,6 +235,35 @@ export function parseFleetWebSocketMessage(
       if (
         typeof data.alert_id !== "string" ||
         typeof data.event_id !== "string"
+      ) {
+        return null;
+      }
+      break;
+    case "shift_created":
+    case "shift_updated":
+    case "shift_started":
+    case "shift_completed":
+      if (typeof data.shift_id !== "string") return null;
+      break;
+    case "driver_checked_in":
+    case "driver_checked_out":
+    case "driver_assignment_changed":
+      if (
+        typeof data.shift_id !== "string" ||
+        typeof data.driver_id !== "string"
+      ) {
+        return null;
+      }
+      break;
+    case "dispatch_request_created":
+    case "dispatch_recommendation_generated":
+      if (typeof data.request_id !== "string") return null;
+      break;
+    case "dispatch_assignment_confirmed":
+    case "dispatch_assignment_overridden":
+      if (
+        typeof data.dispatch_assignment_id !== "string" ||
+        typeof data.request_id !== "string"
       ) {
         return null;
       }

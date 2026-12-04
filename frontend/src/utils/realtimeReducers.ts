@@ -1,9 +1,12 @@
 import type {
   AlertResponse,
   DeviceResponse,
+  DispatchAssignmentResponse,
+  DispatchRequestResponse,
   DriverResponse,
   MonitoringEventResponse,
-  SessionResponse
+  SessionResponse,
+  ShiftResponse
 } from "../types/api.ts";
 
 export const MAX_REALTIME_EVENTS = 200;
@@ -217,4 +220,84 @@ export function doesMessageMatchDriverContext(params: {
     return true;
   }
   return false;
+}
+
+/**
+ * Insert or update a ShiftResponse idempotently by `shift_id`,
+ * ignoring stale `updated_at` packets cleanly.
+ */
+export function upsertShiftIfNewer(
+  existingList: ShiftResponse[],
+  incoming: ShiftResponse
+): { items: ShiftResponse[]; isNew: boolean } {
+  const idx = existingList.findIndex((s) => s.shift_id === incoming.shift_id);
+  if (idx === -1) {
+    const merged = [incoming, ...existingList].sort(
+      (a, b) => parseTimestampMs(b.start_time) - parseTimestampMs(a.start_time)
+    );
+    return { items: merged, isNew: true };
+  }
+  const current = existingList[idx];
+  if (
+    parseTimestampMs(incoming.updated_at) <
+    parseTimestampMs(current.updated_at)
+  ) {
+    return { items: existingList, isNew: false };
+  }
+  const next = [...existingList];
+  next[idx] = incoming;
+  return { items: next, isNew: false };
+}
+
+/**
+ * Insert or update a DispatchRequestResponse idempotently by `request_id`.
+ */
+export function upsertDispatchRequestIfNewer(
+  existingList: DispatchRequestResponse[],
+  incoming: DispatchRequestResponse
+): { items: DispatchRequestResponse[]; isNew: boolean } {
+  const idx = existingList.findIndex(
+    (r) => r.request_id === incoming.request_id
+  );
+  if (idx === -1) {
+    const merged = [incoming, ...existingList].sort(
+      (a, b) =>
+        parseTimestampMs(b.created_at) - parseTimestampMs(a.created_at)
+    );
+    return { items: merged, isNew: true };
+  }
+  const current = existingList[idx];
+  if (
+    parseTimestampMs(incoming.updated_at) <
+    parseTimestampMs(current.updated_at)
+  ) {
+    return { items: existingList, isNew: false };
+  }
+  const next = [...existingList];
+  next[idx] = incoming;
+  return { items: next, isNew: false };
+}
+
+/**
+ * Insert or update a DispatchAssignmentResponse idempotently by `dispatch_assignment_id`.
+ */
+export function upsertDispatchAssignmentBounded(
+  existingList: DispatchAssignmentResponse[],
+  incoming: DispatchAssignmentResponse,
+  maxItems = 100
+): { items: DispatchAssignmentResponse[]; isNew: boolean } {
+  const idx = existingList.findIndex(
+    (a) => a.dispatch_assignment_id === incoming.dispatch_assignment_id
+  );
+  if (idx !== -1) {
+    const next = [...existingList];
+    next[idx] = incoming;
+    return { items: next, isNew: false };
+  }
+  const merged = [incoming, ...existingList]
+    .sort(
+      (a, b) => parseTimestampMs(b.decided_at) - parseTimestampMs(a.decided_at)
+    )
+    .slice(0, maxItems);
+  return { items: merged, isNew: true };
 }

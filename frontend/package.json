@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/overviewAggregation.test.ts tests/driverConsole.test.ts tests/management.test.ts tests/websocketRealtime.test.ts tests/localBridge.test.ts",
+    "test": "node --test tests/overviewAggregation.test.ts tests/driverConsole.test.ts tests/management.test.ts tests/websocketRealtime.test.ts tests/localBridge.test.ts tests/module11.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

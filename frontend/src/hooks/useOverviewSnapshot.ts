@@ -12,19 +12,23 @@ import {
   DEMO_SESSIONS
 } from "../services/demoData";
 import { listDevices } from "../services/devicesService";
+import { getDispatchAnalytics } from "../services/dispatchService";
 import { listDrivers } from "../services/driversService";
 import {
   fetchBackendHealth,
   listMonitoringEvents
 } from "../services/monitoringService";
 import { listSessions } from "../services/sessionsService";
+import { getShiftAnalyticsSummary } from "../services/shiftsService";
 import type {
   AlertResponse,
   DeviceResponse,
+  DispatchAnalyticsSummary,
   DriverResponse,
   HealthResponse,
   MonitoringEventResponse,
-  SessionResponse
+  SessionResponse,
+  ShiftAnalyticsSummary
 } from "../types/api";
 import type { FleetWebSocketConnectionState } from "../types/websocket";
 import {
@@ -60,6 +64,8 @@ export interface OverviewDashboardState {
   }>;
   alerts: SectionState<{ items: AlertResponse[]; total: number }>;
   events: SectionState<{ items: MonitoringEventResponse[]; total: number }>;
+  shiftAnalytics: SectionState<ShiftAnalyticsSummary | null>;
+  dispatchAnalytics: SectionState<DispatchAnalyticsSummary | null>;
   kpis: OverviewKpiSummary;
   chartSeries: ActivityChartSeries;
   activityFeed: ActivityFeedItem[];
@@ -138,6 +144,20 @@ export function useOverviewSnapshot(): OverviewDashboardState {
     loading: true,
     error: null
   });
+  const [shiftAnalytics, setShiftAnalytics] = useState<
+    SectionState<ShiftAnalyticsSummary | null>
+  >({
+    data: null,
+    loading: true,
+    error: null
+  });
+  const [dispatchAnalytics, setDispatchAnalytics] = useState<
+    SectionState<DispatchAnalyticsSummary | null>
+  >({
+    data: null,
+    loading: true,
+    error: null
+  });
 
   const [isDemo, setIsDemo] = useState<boolean>(false);
   const [backendOnline, setBackendOnline] = useState<boolean>(false);
@@ -168,7 +188,9 @@ export function useOverviewSnapshot(): OverviewDashboardState {
         activeSessionsRes,
         recentSessionsRes,
         alertsRes,
-        eventsRes
+        eventsRes,
+        shiftSumRes,
+        dispatchSumRes
       ] = await Promise.allSettled([
         fetchBackendHealth(),
         listDrivers({ limit: 200, offset: 0 }),
@@ -176,7 +198,9 @@ export function useOverviewSnapshot(): OverviewDashboardState {
         listSessions({ status: "ACTIVE", limit: 1, offset: 0 }),
         listSessions({ limit: 20, offset: 0 }),
         listAlerts({ limit: 200, offset: 0 }),
-        listMonitoringEvents({ limit: 200, offset: 0 })
+        listMonitoringEvents({ limit: 200, offset: 0 }),
+        getShiftAnalyticsSummary(),
+        getDispatchAnalytics()
       ]);
 
       if (!mountedRef.current) {
@@ -190,7 +214,9 @@ export function useOverviewSnapshot(): OverviewDashboardState {
         activeSessionsRes,
         recentSessionsRes,
         alertsRes,
-        eventsRes
+        eventsRes,
+        shiftSumRes,
+        dispatchSumRes
       ];
 
       const anySucceeded = settled.some((res) => res.status === "fulfilled");
@@ -239,6 +265,8 @@ export function useOverviewSnapshot(): OverviewDashboardState {
             loading: false,
             error: null
           });
+          setShiftAnalytics({ data: null, loading: false, error: null });
+          setDispatchAnalytics({ data: null, loading: false, error: null });
         } else {
           setIsDemo(false);
           setHealth({ data: null, loading: false, error: netMsg });
@@ -251,6 +279,8 @@ export function useOverviewSnapshot(): OverviewDashboardState {
           });
           setAlerts({ data: { items: [], total: 0 }, loading: false, error: netMsg });
           setEvents({ data: { items: [], total: 0 }, loading: false, error: netMsg });
+          setShiftAnalytics({ data: null, loading: false, error: netMsg });
+          setDispatchAnalytics({ data: null, loading: false, error: netMsg });
         }
         setLastRefreshedAt(new Date().toISOString());
         return;
@@ -359,6 +389,32 @@ export function useOverviewSnapshot(): OverviewDashboardState {
             }
       );
 
+      setShiftAnalytics(
+        shiftSumRes.status === "fulfilled"
+          ? { data: shiftSumRes.value, loading: false, error: null }
+          : {
+              data: null,
+              loading: false,
+              error: extractErrorMessage(
+                shiftSumRes.reason,
+                "Failed to load shift analytics"
+              )
+            }
+      );
+
+      setDispatchAnalytics(
+        dispatchSumRes.status === "fulfilled"
+          ? { data: dispatchSumRes.value, loading: false, error: null }
+          : {
+              data: null,
+              loading: false,
+              error: extractErrorMessage(
+                dispatchSumRes.reason,
+                "Failed to load dispatch analytics"
+              )
+            }
+      );
+
       setLastRefreshedAt(new Date().toISOString());
     } finally {
       inFlightRef.current = false;
@@ -397,6 +453,28 @@ export function useOverviewSnapshot(): OverviewDashboardState {
       window.clearInterval(timer);
     };
   }, [fallbackPollingActive, loadAll]);
+
+  const refreshOperationalSummaries = useCallback(async () => {
+    try {
+      const [shiftRes, dispatchRes] = await Promise.allSettled([
+        getShiftAnalyticsSummary(),
+        getDispatchAnalytics()
+      ]);
+      if (!mountedRef.current) return;
+      if (shiftRes.status === "fulfilled") {
+        setShiftAnalytics({ data: shiftRes.value, loading: false, error: null });
+      }
+      if (dispatchRes.status === "fulfilled") {
+        setDispatchAnalytics({
+          data: dispatchRes.value,
+          loading: false,
+          error: null
+        });
+      }
+    } catch {
+      // Keep prior operational counters cleanly
+    }
+  }, []);
 
   // 4. Incremental WebSocket updates updating ONLY affected sections
   useEffect(() => {
@@ -543,10 +621,25 @@ export function useOverviewSnapshot(): OverviewDashboardState {
               }
             };
           });
+          void refreshOperationalSummaries();
+          break;
+
+        case "shift_created":
+        case "shift_updated":
+        case "shift_started":
+        case "shift_completed":
+        case "driver_checked_in":
+        case "driver_checked_out":
+        case "driver_assignment_changed":
+        case "dispatch_request_created":
+        case "dispatch_recommendation_generated":
+        case "dispatch_assignment_confirmed":
+        case "dispatch_assignment_overridden":
+          void refreshOperationalSummaries();
           break;
       }
     });
-  }, [realtime, loadAll]);
+  }, [realtime, loadAll, refreshOperationalSummaries]);
 
   const driverLookup = useMemo(() => {
     const map: Record<string, DriverResponse> = {};
@@ -610,6 +703,8 @@ export function useOverviewSnapshot(): OverviewDashboardState {
     sessions,
     alerts,
     events,
+    shiftAnalytics,
+    dispatchAnalytics,
     kpis,
     chartSeries,
     activityFeed,
